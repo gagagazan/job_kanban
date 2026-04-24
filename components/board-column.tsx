@@ -33,7 +33,7 @@ export function BoardColumn({
 
   return (
     <section
-      className="editorial-noise flex min-h-[68vh] w-[320px] min-w-[320px] flex-col rounded-[24px] border px-4 py-4 shadow-[0_18px_38px_rgba(43,32,21,0.08)] md:w-[340px] md:min-w-[340px]"
+      className="editorial-noise flex min-h-[68vh] w-[320px] min-w-[320px] flex-col rounded-[24px] border px-4 py-4 md:w-[340px] md:min-w-[340px]"
       style={{
         borderColor: tone.line,
         backgroundColor: "var(--panel)",
@@ -50,9 +50,7 @@ export function BoardColumn({
               {stage.name}
             </p>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {stage.enabled ? providerLabel : "当前阶段已暂停 AI 动作"}
-          </p>
+          <p className="mt-1 text-sm text-muted">{providerLabel}</p>
         </div>
         <div className="rounded-full bg-paper-muted px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
           {cards.length.toString().padStart(2, "0")}

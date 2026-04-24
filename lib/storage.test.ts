@@ -31,6 +31,42 @@ describe("storage", () => {
     expect(restored.preferences.theme).toBe(defaults.preferences.theme);
   });
 
+  it("strips legacy stage enabled flags from storage and exports", () => {
+    const defaults = getDefaultState();
+
+    window.localStorage.setItem(
+      "job-kanban.stages",
+      JSON.stringify(
+        defaults.stages.map((stage) => ({
+          ...stage,
+          enabled: false,
+        })),
+      ),
+    );
+
+    const restored = loadAppState();
+    const bundle = createExportBundle(restored);
+
+    expect(restored.stages.some((stage) => "enabled" in stage)).toBe(false);
+    expect(bundle.stages.some((stage) => "enabled" in stage)).toBe(false);
+  });
+
+  it("imports legacy snapshots that still contain stage enabled flags", () => {
+    const defaults = getDefaultState();
+    const legacyBundle = createExportBundle(defaults);
+    const parsed = parseImportText(
+      JSON.stringify({
+        ...legacyBundle,
+        stages: legacyBundle.stages.map((stage) => ({
+          ...stage,
+          enabled: false,
+        })),
+      }),
+    );
+
+    expect(parsed.stages.some((stage) => "enabled" in stage)).toBe(false);
+  });
+
   it("validates imported JSON and throws on incompatible shape", () => {
     expect(() => parseImportText('{"meta":{"version":"2"}}')).toThrow();
   });

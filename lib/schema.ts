@@ -34,7 +34,6 @@ export const stageConfigSchema = z.object({
   promptTemplate: z.string(),
   urlTemplate: z.string(),
   defaultProviderId: z.string(),
-  enabled: z.boolean(),
 });
 
 export const aiProviderSchema = z.object({

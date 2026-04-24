@@ -388,16 +388,6 @@ export function CardDrawer({
                       {provider ? `打开工具：${provider.name}` : "还没有绑定 AI provider"}
                     </p>
                   </div>
-                  <span
-                    className={cn(
-                      "rounded-full px-3 py-1 text-xs",
-                      currentStage.enabled
-                        ? "bg-[rgba(18,98,72,0.12)] text-[rgba(18,98,72,1)]"
-                        : "bg-[rgba(109,98,86,0.12)] text-muted",
-                    )}
-                  >
-                    {currentStage.enabled ? "可执行" : "已暂停"}
-                  </span>
                 </div>
 
                 <div className="mt-5 grid gap-4">
@@ -474,18 +464,16 @@ export function CardDrawer({
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button
                   type="button"
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 text-sm text-ink transition hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 text-sm text-ink transition hover:border-line-strong"
                   onClick={() => onCopyPrompt(card.id, currentStage.id)}
-                  disabled={!currentStage.enabled}
                 >
                   <Copy className="h-4 w-4" />
                   复制 Prompt
                 </button>
                 <button
                   type="button"
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm text-paper transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm text-paper transition hover:opacity-90"
                   onClick={() => onOpenAi(card.id, currentStage.id)}
-                  disabled={!currentStage.enabled}
                 >
                   <ExternalLink className="h-4 w-4" />
                   打开 AI 页面

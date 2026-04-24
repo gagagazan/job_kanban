@@ -167,7 +167,6 @@ export function JobKanbanApp() {
 
   const totalHighPriority = cards.filter((card) => card.priority === "high").length;
   const progressedCards = cards.filter((card) => card.currentStageId !== orderedStageIds[0]).length;
-  const enabledStageCount = orderedStages.filter((stage) => stage.enabled).length;
 
   function showToast(message: string, kind: ToastState["kind"] = "info") {
     setToast({ kind, message });
@@ -621,10 +620,10 @@ export function JobKanbanApp() {
             </article>
             <article className="rounded-[24px] border border-line bg-panel px-4 py-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                Active stages
+                Providers
               </p>
-              <p className="mt-3 font-display text-4xl text-ink">{enabledStageCount}</p>
-              <p className="mt-2 text-sm text-muted">当前可执行 AI 动作的阶段数量。</p>
+              <p className="mt-3 font-display text-4xl text-ink">{providers.length}</p>
+              <p className="mt-2 text-sm text-muted">可复用的 AI 工具入口数量。</p>
             </article>
           </div>
         </section>

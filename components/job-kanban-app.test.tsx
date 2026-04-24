@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { JobKanbanApp } from "@/components/job-kanban-app";
+import { getDefaultState } from "@/lib/defaults";
 
 describe("JobKanbanApp", () => {
   let clipboardWriteTextMock: ReturnType<typeof vi.fn>;
@@ -162,8 +163,13 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
     const { container } = render(<JobKanbanApp />);
 
+    expect(screen.queryByText("Active stages")).not.toBeInTheDocument();
+    expect(screen.getByText("Providers")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "设置" }));
     expect(screen.getByRole("heading", { name: "配置与模板" })).toBeInTheDocument();
+    expect(screen.queryByText("Enabled")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/启用状态/)).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("Theme"));
     expect(screen.getByRole("heading", { name: "配置与模板" })).toBeInTheDocument();
@@ -205,5 +211,34 @@ describe("JobKanbanApp", () => {
 
       expect(card?.currentStageId).toBe("research");
     });
+  });
+
+  it("ignores legacy disabled stages and keeps AI actions available", async () => {
+    const user = userEvent.setup();
+    const defaults = getDefaultState();
+
+    window.localStorage.setItem("job-kanban.providers", JSON.stringify(defaults.providers));
+    window.localStorage.setItem(
+      "job-kanban.stages",
+      JSON.stringify(
+        defaults.stages.map((stage) => ({
+          ...stage,
+          enabled: false,
+        })),
+      ),
+    );
+    window.localStorage.setItem("job-kanban.cards", JSON.stringify(defaults.cards));
+    window.localStorage.setItem("job-kanban.preferences", JSON.stringify(defaults.preferences));
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    expect(screen.queryByText("可执行")).not.toBeInTheDocument();
+    expect(screen.queryByText("已暂停")).not.toBeInTheDocument();
+
+    const copyButton = screen.getByRole("button", { name: /复制 Prompt/i });
+    const openButton = screen.getByRole("button", { name: /打开 AI 页面/i });
+    expect(copyButton).toBeEnabled();
+    expect(openButton).toBeEnabled();
   });
 });

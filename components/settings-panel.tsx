@@ -174,7 +174,7 @@ export function SettingsPanel({
                     </div>
                   </div>
 
-                  <div className="mb-4 grid gap-4 md:grid-cols-[1fr_160px]">
+                  <div className="mb-4">
                     <label className="space-y-2">
                       <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                         Provider
@@ -194,32 +194,6 @@ export function SettingsPanel({
                           </option>
                         ))}
                       </select>
-                    </label>
-                    <label className="flex items-center justify-between rounded-2xl border border-line bg-panel px-4 py-4">
-                      <div>
-                        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                          Enabled
-                        </p>
-                        <p className="mt-1 text-sm text-muted">控制该阶段是否允许执行 AI 按钮。</p>
-                      </div>
-                      <button
-                        type="button"
-                        className={cn(
-                          "relative inline-flex h-7 w-14 items-center rounded-full transition",
-                          stage.enabled ? "bg-ink" : "bg-paper-strong",
-                        )}
-                        onClick={() =>
-                          onUpdateStage(stage.id, { enabled: !stage.enabled })
-                        }
-                        aria-label={`切换 ${stage.name} 启用状态`}
-                      >
-                        <span
-                          className={cn(
-                            "absolute h-5 w-5 rounded-full bg-white transition",
-                            stage.enabled ? "left-8" : "left-1",
-                          )}
-                        />
-                      </button>
                     </label>
                   </div>
 

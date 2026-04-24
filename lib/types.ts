@@ -33,7 +33,6 @@ export type StageConfig = {
   promptTemplate: string;
   urlTemplate: string;
   defaultProviderId: string;
-  enabled: boolean;
 };
 
 export type AiProvider = {
