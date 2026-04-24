@@ -108,6 +108,24 @@ textarea {
   border-radius: 999px;
 }
 
+.scroll-y-thin {
+  scrollbar-width: thin;
+}
+
+.scroll-y-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 0;
+}
+
+.scroll-y-thin::-webkit-scrollbar:horizontal {
+  display: none;
+}
+
+.scroll-y-thin::-webkit-scrollbar-thumb {
+  background: rgba(109, 98, 86, 0.35);
+  border-radius: 999px;
+}
+
 .scroll-hidden {
   scrollbar-width: none;
 }

@@ -33,7 +33,7 @@ export function ToastBanner({ kind, message }: ToastBannerProps) {
   return (
     <div
       className={cn(
-        "pointer-events-auto fixed right-4 bottom-4 z-[80] flex max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 shadow-editorial backdrop-blur",
+        "pointer-events-none fixed right-4 bottom-24 z-[80] flex max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 shadow-editorial backdrop-blur",
         className,
       )}
       role="status"

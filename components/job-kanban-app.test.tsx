@@ -26,6 +26,8 @@ describe("JobKanbanApp", () => {
 
     await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
     expect(screen.getByDisplayValue("ByteDance")).toBeInTheDocument();
+    expect(screen.queryByText(/最近复制/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/最近打开/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /复制 Prompt/i }));
 
@@ -41,7 +43,9 @@ describe("JobKanbanApp", () => {
 
       expect(card?.stageRecords.jd?.lastCopiedAt).not.toBeNull();
     });
-    expect(await screen.findByText(/已复制 JD解读 Prompt/)).toBeInTheDocument();
+    const toast = await screen.findByText(/已复制 JD解读 Prompt/);
+    expect(toast).toBeInTheDocument();
+    expect(toast.closest('[role="status"]')).toHaveClass("pointer-events-none", "bottom-24");
   });
 
   it("writes stage takeaways back to localStorage", async () => {
@@ -60,6 +64,70 @@ describe("JobKanbanApp", () => {
       const card = parsed.find((item) => item.id === "card-byte-datasci");
       expect(card?.stageRecords.jd?.takeaways).toContain("新的阶段总结");
     });
+  });
+
+  it("formats stage notes with markdown controls and marks stages with saved content", async () => {
+    const user = userEvent.setup();
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    expect(screen.getAllByTitle("已有阶段记录").length).toBeGreaterThan(0);
+
+    const takeawayField = screen.getByLabelText("关键结论") as HTMLTextAreaElement;
+    await user.clear(takeawayField);
+    await user.type(takeawayField, "阶段总结");
+    takeawayField.setSelectionRange(0, "阶段总结".length);
+    await user.click(screen.getByRole("button", { name: "关键结论加粗" }));
+
+    expect(takeawayField).toHaveValue("**阶段总结**");
+
+    const notesField = screen.getByLabelText("阶段备注") as HTMLTextAreaElement;
+    await user.clear(notesField);
+    await user.type(notesField, "需要删除");
+    notesField.setSelectionRange(0, "需要删除".length);
+    await user.click(screen.getByRole("button", { name: "阶段备注删除线" }));
+
+    await waitFor(() => {
+      const raw = window.localStorage.getItem("job-kanban.cards");
+      const parsed = raw
+        ? (JSON.parse(raw) as Array<{
+            id: string;
+            stageRecords: Record<string, { notes: string; takeaways: string }>;
+          }>)
+        : [];
+      const card = parsed.find((item) => item.id === "card-byte-datasci");
+
+      expect(card?.stageRecords.jd?.takeaways).toBe("**阶段总结**");
+      expect(card?.stageRecords.jd?.notes).toBe("~~需要删除~~");
+    });
+  });
+
+  it("downloads a markdown export for the selected card", async () => {
+    const user = userEvent.setup();
+    const createObjectUrlMock = vi.fn(() => "blob:job-card");
+    const revokeObjectUrlMock = vi.fn();
+    const anchorClickMock = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: createObjectUrlMock,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectUrlMock,
+    });
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: "导出 Markdown" }));
+
+    expect(createObjectUrlMock).toHaveBeenCalledWith(expect.any(Blob));
+    expect(anchorClickMock).toHaveBeenCalled();
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:job-card");
+    expect(await screen.findByText("已导出 Markdown。")).toBeInTheDocument();
   });
 
   it("closes the card drawer with Escape or backdrop clicks, but not inside clicks", async () => {

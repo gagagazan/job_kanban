@@ -62,7 +62,7 @@ export function BoardColumn({
       <div
         ref={setNodeRef}
         className={cn(
-          "scroll-thin flex min-h-[240px] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-dashed border-transparent transition",
+          "scroll-y-thin flex min-h-[240px] flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto rounded-2xl border border-dashed border-transparent transition",
           isOver && "border-line-strong bg-paper-muted/50",
         )}
       >

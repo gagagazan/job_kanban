@@ -3,13 +3,15 @@
 import {
   ArrowUpRight,
   Copy,
+  Download,
   ExternalLink,
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import type { AiProvider, JobCard, StageConfig, StageRecord } from "@/lib/types";
+import { hasStageRecordContent, wrapMarkdownSelection } from "@/lib/markdown";
 import { cn, formatTimestamp, toTagInput, toTagList } from "@/lib/utils";
 
 type CardDrawerProps = {
@@ -29,6 +31,7 @@ type CardDrawerProps = {
   onStageSelect: (stageId: string) => void;
   onStageRecordChange: (cardId: string, stageId: string, patch: Partial<StageRecord>) => void;
   onCopyPrompt: (cardId: string, stageId: string) => void;
+  onExportMarkdown: (cardId: string) => void;
   onOpenAi: (cardId: string, stageId: string) => void;
 };
 
@@ -36,6 +39,95 @@ const inputClassName =
   "w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
 const textareaClassName =
   "min-h-[120px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
+const markdownButtonClassName =
+  "inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-panel text-xs font-semibold text-muted transition hover:border-line-strong hover:text-ink";
+
+function MarkdownTextarea({
+  label,
+  placeholder,
+  value,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  function applyMarkdown(prefix: string, buttonPlaceholder: string, suffix = prefix) {
+    const textarea = textareaRef.current;
+    const result = wrapMarkdownSelection({
+      value,
+      selectionStart: textarea?.selectionStart ?? value.length,
+      selectionEnd: textarea?.selectionEnd ?? value.length,
+      prefix,
+      suffix,
+      placeholder: buttonPlaceholder,
+    });
+
+    onChange(result.value);
+    window.requestAnimationFrame(() => {
+      const currentTextarea = textareaRef.current;
+      currentTextarea?.focus();
+      currentTextarea?.setSelectionRange(result.selectionStart, result.selectionEnd);
+    });
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <label
+          className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
+          htmlFor={id}
+        >
+          {label}
+        </label>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className={markdownButtonClassName}
+            aria-label={`${label}加粗`}
+            title="加粗"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => applyMarkdown("**", "粗体")}
+          >
+            B
+          </button>
+          <button
+            type="button"
+            className={cn(markdownButtonClassName, "italic")}
+            aria-label={`${label}斜体`}
+            title="斜体"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => applyMarkdown("*", "斜体")}
+          >
+            I
+          </button>
+          <button
+            type="button"
+            className={cn(markdownButtonClassName, "line-through")}
+            aria-label={`${label}删除线`}
+            title="删除线"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => applyMarkdown("~~", "删除线")}
+          >
+            S
+          </button>
+        </div>
+      </div>
+      <textarea
+        id={id}
+        ref={textareaRef}
+        className={textareaClassName}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
 
 export function CardDrawer({
   card,
@@ -51,6 +143,7 @@ export function CardDrawer({
   onStageSelect,
   onStageRecordChange,
   onCopyPrompt,
+  onExportMarkdown,
   onOpenAi,
 }: CardDrawerProps) {
   const open = Boolean(card && currentStage && stageRecord);
@@ -105,6 +198,15 @@ export function CardDrawer({
                   <button
                     type="button"
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink"
+                    title="导出 Markdown"
+                    aria-label="导出 Markdown"
+                    onClick={() => onExportMarkdown(card.id)}
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink"
                     title="删除卡片"
                     onClick={() => onDelete(card.id)}
                   >
@@ -130,7 +232,7 @@ export function CardDrawer({
                       key={stage.id}
                       type="button"
                       className={cn(
-                        "rounded-full border px-3 py-2 text-sm transition",
+                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition",
                         selectedStageId === stage.id
                           ? "border-line-strong bg-paper text-ink"
                           : "border-line bg-paper-muted text-muted hover:text-ink",
@@ -138,6 +240,13 @@ export function CardDrawer({
                       onClick={() => onStageSelect(stage.id)}
                     >
                       {stage.name}
+                      {hasStageRecordContent(card.stageRecords[stage.id]) ? (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-accent-teal"
+                          title="已有阶段记录"
+                        />
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -307,36 +416,26 @@ export function CardDrawer({
                       }
                     />
                   </label>
-                  <label className="space-y-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                      关键结论
-                    </span>
-                    <textarea
-                      className={textareaClassName}
-                      value={stageRecord.takeaways}
-                      placeholder="把这一阶段最值得保留的结论写回来。"
-                      onChange={(event) =>
-                        onStageRecordChange(card.id, currentStage.id, {
-                          takeaways: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="space-y-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                      阶段备注
-                    </span>
-                    <textarea
-                      className={textareaClassName}
-                      value={stageRecord.notes}
-                      placeholder="这一阶段的补充说明、跟进动作或对话碎片。"
-                      onChange={(event) =>
-                        onStageRecordChange(card.id, currentStage.id, {
-                          notes: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
+                  <MarkdownTextarea
+                    label="关键结论"
+                    value={stageRecord.takeaways}
+                    placeholder="把这一阶段最值得保留的结论写回来。"
+                    onChange={(value) =>
+                      onStageRecordChange(card.id, currentStage.id, {
+                        takeaways: value,
+                      })
+                    }
+                  />
+                  <MarkdownTextarea
+                    label="阶段备注"
+                    value={stageRecord.notes}
+                    placeholder="这一阶段的补充说明、跟进动作或对话碎片。"
+                    onChange={(value) =>
+                      onStageRecordChange(card.id, currentStage.id, {
+                        notes: value,
+                      })
+                    }
+                  />
                 </div>
 
                 <div className="mt-5 rounded-[22px] border border-line bg-panel px-4 py-4">
@@ -368,10 +467,6 @@ export function CardDrawer({
                   />
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
-                  <span>最近复制：{formatTimestamp(stageRecord.lastCopiedAt)}</span>
-                  <span>最近打开：{formatTimestamp(stageRecord.lastOpenedAt)}</span>
-                </div>
               </section>
             </div>
 

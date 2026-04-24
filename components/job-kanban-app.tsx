@@ -4,6 +4,8 @@ import {
   closestCorners,
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -21,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BoardColumn } from "@/components/board-column";
 import { CardDrawer } from "@/components/card-drawer";
+import { JobCardPreview } from "@/components/job-card-tile";
 import { SettingsPanel } from "@/components/settings-panel";
 import { ToastBanner } from "@/components/toast-banner";
 import {
@@ -39,6 +42,11 @@ import {
   persistStages,
   replacePersistedState,
 } from "@/lib/storage";
+import {
+  buildCardMarkdown,
+  createMarkdownFilename,
+  downloadMarkdown,
+} from "@/lib/markdown";
 import { renderAiUrl, renderPrompt } from "@/lib/templates";
 import type {
   AiProvider,
@@ -64,6 +72,7 @@ export function JobKanbanApp() {
   const [stages, setStages] = useState(initialState.stages);
   const [cards, setCards] = useState(initialState.cards);
   const [preferences, setPreferences] = useState(initialState.preferences);
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -133,6 +142,13 @@ export function JobKanbanApp() {
     () => cards.find((card) => card.id === selectedCardId) ?? null,
     [cards, selectedCardId],
   );
+  const activeCard = useMemo(
+    () => cards.find((card) => card.id === activeCardId) ?? null,
+    [activeCardId, cards],
+  );
+  const activeStage = activeCard
+    ? stageMap.get(activeCard.currentStageId) ?? null
+    : null;
   const selectedStage = selectedCard
     ? stageMap.get(selectedStageId ?? selectedCard.currentStageId) ?? null
     : null;
@@ -303,14 +319,23 @@ export function JobKanbanApp() {
     showToast(`已打开 ${providerMap.get(stage.defaultProviderId)?.name ?? "AI 页面"}。`, "success");
   }
 
+  function handleDragStart(event: DragStartEvent) {
+    setActiveCardId(String(event.active.id));
+  }
+
+  function handleDragCancel() {
+    setActiveCardId(null);
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+    setActiveCardId(null);
 
     if (!over) {
       return;
     }
 
-    const activeCardId = String(active.id);
+    const draggedCardId = String(active.id);
     const overData = over.data.current as
       | { type?: "card" | "stage"; stageId?: string }
       | undefined;
@@ -325,7 +350,7 @@ export function JobKanbanApp() {
 
     setCards((currentCards) =>
       reorderCards(currentCards, {
-        activeCardId,
+        activeCardId: draggedCardId,
         overCardId: overData?.type === "card" ? String(over.id) : undefined,
         overStageId,
         orderedStageIds,
@@ -432,6 +457,16 @@ export function JobKanbanApp() {
     anchor.click();
     URL.revokeObjectURL(url);
     showToast("已导出当前配置。", "success");
+  }
+
+  function handleExportCardMarkdown(cardId: string) {
+    const card = cards.find((item) => item.id === cardId);
+    if (!card) {
+      return;
+    }
+
+    downloadMarkdown(createMarkdownFilename(card), buildCardMarkdown(card, orderedStages));
+    showToast("已导出 Markdown。", "success");
   }
 
   async function handleImport(event: React.ChangeEvent<HTMLInputElement>) {
@@ -595,7 +630,13 @@ export function JobKanbanApp() {
         </section>
 
         <section className="min-h-0 flex-1">
-          <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragCancel={handleDragCancel}
+            onDragEnd={handleDragEnd}
+          >
             <div className="scroll-hidden flex gap-4 overflow-x-auto pb-6">
               {orderedStages.map((stage) => (
                 <BoardColumn
@@ -610,6 +651,11 @@ export function JobKanbanApp() {
                 />
               ))}
             </div>
+            <DragOverlay adjustScale={false}>
+              {activeCard && activeStage ? (
+                <JobCardPreview card={activeCard} compact stage={activeStage} />
+              ) : null}
+            </DragOverlay>
           </DndContext>
         </section>
       </main>
@@ -636,6 +682,7 @@ export function JobKanbanApp() {
         }}
         onStageRecordChange={handleStageRecordChange}
         onCopyPrompt={handleCopyPrompt}
+        onExportMarkdown={handleExportCardMarkdown}
         onOpenAi={handleOpenAi}
       />
 
