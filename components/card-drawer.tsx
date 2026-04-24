@@ -1,0 +1,407 @@
+"use client";
+
+import {
+  ArrowUpRight,
+  Copy,
+  ExternalLink,
+  Trash2,
+  X,
+} from "lucide-react";
+
+import type { AiProvider, JobCard, StageConfig, StageRecord } from "@/lib/types";
+import { cn, formatTimestamp, toTagInput, toTagList } from "@/lib/utils";
+
+type CardDrawerProps = {
+  card: JobCard | null;
+  currentStage: StageConfig | null;
+  provider: AiProvider | null;
+  promptPreview: string;
+  selectedStageId: string | null;
+  stages: StageConfig[];
+  stageRecord: StageRecord | null;
+  onClose: () => void;
+  onDelete: (cardId: string) => void;
+  onCardChange: (
+    cardId: string,
+    patch: Partial<Omit<JobCard, "id" | "createdAt" | "updatedAt" | "stageRecords">>,
+  ) => void;
+  onStageSelect: (stageId: string) => void;
+  onStageRecordChange: (cardId: string, stageId: string, patch: Partial<StageRecord>) => void;
+  onCopyPrompt: (cardId: string, stageId: string) => void;
+  onOpenAi: (cardId: string, stageId: string) => void;
+};
+
+const inputClassName =
+  "w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
+const textareaClassName =
+  "min-h-[120px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
+
+export function CardDrawer({
+  card,
+  currentStage,
+  provider,
+  promptPreview,
+  selectedStageId,
+  stages,
+  stageRecord,
+  onClose,
+  onDelete,
+  onCardChange,
+  onStageSelect,
+  onStageRecordChange,
+  onCopyPrompt,
+  onOpenAi,
+}: CardDrawerProps) {
+  const open = Boolean(card && currentStage && stageRecord);
+
+  return (
+    <div
+      className={cn(
+        "fixed inset-0 z-50 transition",
+        open ? "pointer-events-auto bg-black/20" : "pointer-events-none bg-transparent",
+      )}
+    >
+      <div
+        className={cn(
+          "absolute inset-y-0 right-0 flex w-full max-w-[760px] flex-col border-l border-line bg-panel-strong shadow-editorial backdrop-blur transition duration-300",
+          open ? "translate-x-0" : "translate-x-full",
+        )}
+      >
+        {card && currentStage && stageRecord ? (
+          <>
+            <header className="border-b border-line px-5 py-4 sm:px-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                    Opportunity Detail
+                  </p>
+                  <h2 className="mt-1 truncate font-display text-3xl leading-tight text-ink">
+                    {card.company || "未命名公司"} / {card.role || "未命名岗位"}
+                  </h2>
+                  <p className="mt-2 text-sm text-muted">
+                    更新于 {formatTimestamp(card.updatedAt)} · 当前列 {card.currentStageId}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink"
+                    title="删除卡片"
+                    onClick={() => onDelete(card.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink"
+                    title="关闭"
+                    onClick={onClose}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <div className="scroll-thin flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              <section className="mb-6">
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                  {stages.map((stage) => (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      className={cn(
+                        "shrink-0 rounded-full border px-3 py-2 text-sm transition",
+                        selectedStageId === stage.id
+                          ? "border-line-strong bg-paper text-ink"
+                          : "border-line bg-paper-muted text-muted hover:text-ink",
+                      )}
+                      onClick={() => onStageSelect(stage.id)}
+                    >
+                      {stage.name}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mb-8 grid gap-4 md:grid-cols-2">
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    公司
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={card.company}
+                    placeholder="例如 ByteDance"
+                    onChange={(event) =>
+                      onCardChange(card.id, { company: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    岗位
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={card.role}
+                    placeholder="例如 数据产品分析师"
+                    onChange={(event) =>
+                      onCardChange(card.id, { role: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    地点
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={card.location}
+                    placeholder="城市 / 远程"
+                    onChange={(event) =>
+                      onCardChange(card.id, { location: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    来源
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={card.source}
+                    placeholder="Boss / LinkedIn / 内推"
+                    onChange={(event) =>
+                      onCardChange(card.id, { source: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    当前阶段
+                  </span>
+                  <select
+                    className={inputClassName}
+                    value={card.currentStageId}
+                    onChange={(event) => {
+                      onCardChange(card.id, {
+                        currentStageId: event.target.value,
+                      });
+                      onStageSelect(event.target.value);
+                    }}
+                  >
+                    {stages.map((stage) => (
+                      <option key={stage.id} value={stage.id}>
+                        {stage.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    优先级
+                  </span>
+                  <select
+                    className={inputClassName}
+                    value={card.priority}
+                    onChange={(event) =>
+                      onCardChange(card.id, {
+                        priority: event.target.value as JobCard["priority"],
+                      })
+                    }
+                  >
+                    <option value="high">高优先级</option>
+                    <option value="medium">中优先级</option>
+                    <option value="low">低优先级</option>
+                  </select>
+                </label>
+              </section>
+
+              <section className="mb-8 grid gap-4">
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    JD 链接
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={card.jdUrl}
+                    placeholder="https://..."
+                    onChange={(event) =>
+                      onCardChange(card.id, { jdUrl: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    标签
+                  </span>
+                  <input
+                    className={inputClassName}
+                    value={toTagInput(card.tags)}
+                    placeholder="例如 增长, 数据分析, 英文面试"
+                    onChange={(event) =>
+                      onCardChange(card.id, { tags: toTagList(event.target.value) })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    JD 摘要 / 原文
+                  </span>
+                  <textarea
+                    className={textareaClassName}
+                    value={card.jdText}
+                    placeholder="把关键 JD 要求、职责或你自己提炼的摘要放在这里。"
+                    onChange={(event) =>
+                      onCardChange(card.id, { jdText: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                    全局备注
+                  </span>
+                  <textarea
+                    className={textareaClassName}
+                    value={card.notes}
+                    placeholder="记录你对这个岗位的判断、顾虑或已有素材。"
+                    onChange={(event) =>
+                      onCardChange(card.id, { notes: event.target.value })
+                    }
+                  />
+                </label>
+              </section>
+
+              <section className="rounded-[24px] border border-line bg-paper-muted px-4 py-4 sm:px-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-display text-2xl text-ink">{currentStage.name}</p>
+                    <p className="mt-1 text-sm leading-6 text-muted">
+                      {provider ? `打开工具：${provider.name}` : "还没有绑定 AI provider"}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs",
+                      currentStage.enabled
+                        ? "bg-[rgba(18,98,72,0.12)] text-[rgba(18,98,72,1)]"
+                        : "bg-[rgba(109,98,86,0.12)] text-muted",
+                    )}
+                  >
+                    {currentStage.enabled ? "可执行" : "已暂停"}
+                  </span>
+                </div>
+
+                <div className="mt-5 grid gap-4">
+                  <label className="space-y-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                      会话链接
+                    </span>
+                    <input
+                      className={inputClassName}
+                      value={stageRecord.conversationUrl}
+                      placeholder="把 AI 对话结果链接贴回这里"
+                      onChange={(event) =>
+                        onStageRecordChange(card.id, currentStage.id, {
+                          conversationUrl: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="space-y-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                      关键结论
+                    </span>
+                    <textarea
+                      className={textareaClassName}
+                      value={stageRecord.takeaways}
+                      placeholder="把这一阶段最值得保留的结论写回来。"
+                      onChange={(event) =>
+                        onStageRecordChange(card.id, currentStage.id, {
+                          takeaways: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="space-y-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                      阶段备注
+                    </span>
+                    <textarea
+                      className={textareaClassName}
+                      value={stageRecord.notes}
+                      placeholder="这一阶段的补充说明、跟进动作或对话碎片。"
+                      onChange={(event) =>
+                        onStageRecordChange(card.id, currentStage.id, {
+                          notes: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="mt-5 rounded-[22px] border border-line bg-panel px-4 py-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                        Prompt Preview
+                      </p>
+                      <p className="mt-1 text-sm text-muted">
+                        复制前先预览当前阶段会发给 AI 的内容。
+                      </p>
+                    </div>
+                    {stageRecord.conversationUrl ? (
+                      <a
+                        className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition hover:border-line-strong"
+                        href={stageRecord.conversationUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        查看会话
+                        <ArrowUpRight className="h-4 w-4" />
+                      </a>
+                    ) : null}
+                  </div>
+                  <textarea
+                    className="min-h-[220px] w-full rounded-2xl border border-line bg-paper px-4 py-3 font-mono text-[12px] leading-6 text-ink outline-none"
+                    value={promptPreview}
+                    readOnly
+                  />
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
+                  <span>最近复制：{formatTimestamp(stageRecord.lastCopiedAt)}</span>
+                  <span>最近打开：{formatTimestamp(stageRecord.lastOpenedAt)}</span>
+                </div>
+              </section>
+            </div>
+
+            <footer className="sticky bottom-0 border-t border-line bg-panel-strong px-5 py-4 sm:px-6">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 text-sm text-ink transition hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-45"
+                  onClick={() => onCopyPrompt(card.id, currentStage.id)}
+                  disabled={!currentStage.enabled}
+                >
+                  <Copy className="h-4 w-4" />
+                  复制 Prompt
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm text-paper transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                  onClick={() => onOpenAi(card.id, currentStage.id)}
+                  disabled={!currentStage.enabled}
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  打开 AI 页面
+                </button>
+              </div>
+            </footer>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}

@@ -1,26 +1,123 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f3ede4;
+  --paper-strong: #ebe1d0;
+  --paper-muted: rgba(255, 255, 255, 0.64);
+  --panel: rgba(255, 250, 245, 0.82);
+  --panel-strong: rgba(253, 248, 242, 0.94);
+  --line: rgba(30, 27, 24, 0.12);
+  --line-strong: rgba(30, 27, 24, 0.2);
+  --ink: #1f1c18;
+  --muted: #6d6256;
+  --accent-teal: #235d63;
+  --accent-rust: #8d5132;
+  --accent-sand: #b89d78;
+  --shadow: 0 22px 54px rgba(55, 41, 25, 0.12);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-strong: var(--paper-strong);
+  --color-paper-muted: var(--paper-muted);
+  --color-panel: var(--panel);
+  --color-panel-strong: var(--panel-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-rust: var(--accent-rust);
+  --color-accent-sand: var(--accent-sand);
+  --font-sans: var(--font-instrument-sans);
+  --font-display: var(--font-fraunces);
+  --font-mono: var(--font-ibm-plex-mono);
+  --shadow-editorial: var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-theme="night"] {
+  --paper: #15171c;
+  --paper-strong: #1a1e26;
+  --paper-muted: rgba(30, 35, 43, 0.84);
+  --panel: rgba(24, 27, 33, 0.88);
+  --panel-strong: rgba(31, 35, 41, 0.94);
+  --line: rgba(240, 228, 214, 0.12);
+  --line-strong: rgba(240, 228, 214, 0.18);
+  --ink: #f0e6d6;
+  --muted: #b7ab9a;
+  --accent-teal: #87c7cf;
+  --accent-rust: #d68f68;
+  --accent-sand: #d8c39d;
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-instrument-sans), sans-serif;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(31, 28, 24, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 28, 24, 0.018) 1px, transparent 1px),
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0, transparent 68%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  opacity: 0.56;
+}
+
+::selection {
+  background: rgba(35, 93, 99, 0.18);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+textarea {
+  field-sizing: content;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(109, 98, 86, 0.35);
+  border-radius: 999px;
+}
+
+.editorial-noise {
+  position: relative;
+}
+
+.editorial-noise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E");
+  opacity: 0.18;
+  mix-blend-mode: multiply;
 }
