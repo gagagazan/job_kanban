@@ -12,6 +12,8 @@ describe("templates", () => {
 
     const prompt = renderPrompt(stage!, card, createStageRecord());
     expect(prompt).toContain("公司：AWS");
+    expect(prompt).toContain("地点：Singapore");
+    expect(prompt).toContain("来源：LinkedIn");
     expect(prompt).toContain("已有结论：");
   });
 
@@ -37,5 +39,19 @@ describe("templates", () => {
 
     expect(url).toContain("company=ByteDance");
     expect(url).toContain("prompt=%E8%AF%B7%E6%8A%8A%E8%BF%99%E4%BB%BD%20JD%20%E6%8B%86%E6%88%90");
+  });
+
+  it("renders location and source in URL templates", () => {
+    const stage = DEFAULT_STAGES.find((item) => item.id === "research");
+    const card = DEFAULT_CARDS[1];
+    const url = renderAiUrl(
+      "https://example.com/new?location={{location}}&source={{source}}",
+      stage!,
+      card,
+      createStageRecord(),
+    );
+
+    expect(url).toContain("location=Singapore");
+    expect(url).toContain("source=LinkedIn");
   });
 });

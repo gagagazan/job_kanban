@@ -3,6 +3,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   Download,
   Plus,
   RotateCcw,
@@ -34,6 +35,10 @@ type SettingsPanelProps = {
 
 const inputClassName =
   "w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
+const selectClassName =
+  "w-full appearance-none rounded-2xl border border-line bg-paper-muted py-3 pl-4 pr-12 text-sm text-ink outline-none transition focus:border-line-strong";
+const selectChevronClassName =
+  "pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted";
 
 export function SettingsPanel({
   open,
@@ -117,14 +122,17 @@ export function SettingsPanel({
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                   Theme
                 </span>
-                <select
-                  className={inputClassName}
-                  value={preferences.theme}
-                  onChange={(event) => onSetTheme(event.target.value as ThemeMode)}
-                >
-                  <option value="paper">Paper</option>
-                  <option value="night">Night</option>
-                </select>
+                <div className="relative">
+                  <select
+                    className={selectClassName}
+                    value={preferences.theme}
+                    onChange={(event) => onSetTheme(event.target.value as ThemeMode)}
+                  >
+                    <option value="paper">Paper</option>
+                    <option value="night">Night</option>
+                  </select>
+                  <ChevronDown className={selectChevronClassName} />
+                </div>
               </label>
             </div>
           </section>
@@ -179,21 +187,24 @@ export function SettingsPanel({
                       <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                         Provider
                       </span>
-                      <select
-                        className={inputClassName}
-                        value={stage.defaultProviderId}
-                        onChange={(event) =>
-                          onUpdateStage(stage.id, {
-                            defaultProviderId: event.target.value,
-                          })
-                        }
-                      >
-                        {providers.map((provider) => (
-                          <option key={provider.id} value={provider.id}>
-                            {provider.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative">
+                        <select
+                          className={selectClassName}
+                          value={stage.defaultProviderId}
+                          onChange={(event) =>
+                            onUpdateStage(stage.id, {
+                              defaultProviderId: event.target.value,
+                            })
+                          }
+                        >
+                          {providers.map((provider) => (
+                            <option key={provider.id} value={provider.id}>
+                              {provider.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className={selectChevronClassName} />
+                      </div>
                     </label>
                   </div>
 

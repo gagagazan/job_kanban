@@ -26,6 +26,8 @@ export function buildTemplateContext({
   return {
     company: card.company,
     role: card.role,
+    location: card.location,
+    source: card.source,
     jdUrl: card.jdUrl,
     jdText: card.jdText,
     notes: card.notes,

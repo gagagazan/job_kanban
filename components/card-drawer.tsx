@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
@@ -37,6 +38,10 @@ type CardDrawerProps = {
 
 const inputClassName =
   "w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
+const selectClassName =
+  "w-full appearance-none rounded-2xl border border-line bg-paper-muted py-3 pl-4 pr-12 text-sm text-ink outline-none transition focus:border-line-strong";
+const selectChevronClassName =
+  "pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted";
 const textareaClassName =
   "min-h-[120px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
 const markdownButtonClassName =
@@ -309,19 +314,22 @@ export function CardDrawer({
                   <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                     优先级
                   </span>
-                  <select
-                    className={inputClassName}
-                    value={card.priority}
-                    onChange={(event) =>
-                      onCardChange(card.id, {
-                        priority: event.target.value as JobCard["priority"],
-                      })
-                    }
-                  >
-                    <option value="high">高优先级</option>
-                    <option value="medium">中优先级</option>
-                    <option value="low">低优先级</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      className={selectClassName}
+                      value={card.priority}
+                      onChange={(event) =>
+                        onCardChange(card.id, {
+                          priority: event.target.value as JobCard["priority"],
+                        })
+                      }
+                    >
+                      <option value="high">高优先级</option>
+                      <option value="medium">中优先级</option>
+                      <option value="low">低优先级</option>
+                    </select>
+                    <ChevronDown className={selectChevronClassName} />
+                  </div>
                 </label>
               </section>
 
