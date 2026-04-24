@@ -10,12 +10,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useEffect } from "react";
 
 import type { AiProvider, Preferences, StageConfig, ThemeMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type SettingsPanelProps = {
-  compactMode: boolean;
   open: boolean;
   preferences: Preferences;
   providers: AiProvider[];
@@ -27,7 +27,6 @@ type SettingsPanelProps = {
   onMoveStage: (stageId: string, direction: "up" | "down") => void;
   onRemoveProvider: (providerId: string) => void;
   onReset: () => void;
-  onSetCompactMode: (compactMode: boolean) => void;
   onSetTheme: (theme: ThemeMode) => void;
   onUpdateProvider: (providerId: string, patch: Partial<AiProvider>) => void;
   onUpdateStage: (stageId: string, patch: Partial<StageConfig>) => void;
@@ -37,7 +36,6 @@ const inputClassName =
   "w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
 
 export function SettingsPanel({
-  compactMode,
   open,
   preferences,
   providers,
@@ -49,23 +47,40 @@ export function SettingsPanel({
   onMoveStage,
   onRemoveProvider,
   onReset,
-  onSetCompactMode,
   onSetTheme,
   onUpdateProvider,
   onUpdateStage,
 }: SettingsPanelProps) {
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, open]);
+
   return (
     <div
+      aria-hidden={!open}
       className={cn(
         "fixed inset-0 z-40 transition",
         open ? "pointer-events-auto bg-black/15" : "pointer-events-none bg-transparent",
       )}
+      onClick={onClose}
     >
       <aside
         className={cn(
           "absolute inset-y-0 left-0 flex h-full w-full max-w-[820px] flex-col border-r border-line bg-panel-strong shadow-editorial backdrop-blur transition duration-300",
           open ? "translate-x-0" : "-translate-x-full",
         )}
+        onClick={(event) => event.stopPropagation()}
       >
         <header className="border-b border-line px-5 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-4">
@@ -94,10 +109,10 @@ export function SettingsPanel({
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="font-display text-2xl text-ink">板面偏好</p>
-                <p className="mt-1 text-sm text-muted">主题和密度会同步进导出文件。</p>
+                <p className="mt-1 text-sm text-muted">主题会同步进导出文件。</p>
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4">
               <label className="space-y-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                   Theme
@@ -110,30 +125,6 @@ export function SettingsPanel({
                   <option value="paper">Paper</option>
                   <option value="night">Night</option>
                 </select>
-              </label>
-              <label className="flex items-center justify-between rounded-2xl border border-line bg-panel px-4 py-4">
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                    Compact Mode
-                  </p>
-                  <p className="mt-1 text-sm text-muted">让卡片更紧凑，适合同时看更多岗位。</p>
-                </div>
-                <button
-                  type="button"
-                  className={cn(
-                    "relative inline-flex h-7 w-14 items-center rounded-full transition",
-                    compactMode ? "bg-ink" : "bg-paper-strong",
-                  )}
-                  onClick={() => onSetCompactMode(!compactMode)}
-                  aria-label="切换紧凑模式"
-                >
-                  <span
-                    className={cn(
-                      "absolute h-5 w-5 rounded-full bg-white transition",
-                      compactMode ? "left-8" : "left-1",
-                    )}
-                  />
-                </button>
               </label>
             </div>
           </section>

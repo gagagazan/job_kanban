@@ -7,6 +7,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useEffect } from "react";
 
 import type { AiProvider, JobCard, StageConfig, StageRecord } from "@/lib/types";
 import { cn, formatTimestamp, toTagInput, toTagList } from "@/lib/utils";
@@ -54,18 +55,36 @@ export function CardDrawer({
 }: CardDrawerProps) {
   const open = Boolean(card && currentStage && stageRecord);
 
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, open]);
+
   return (
     <div
+      aria-hidden={!open}
       className={cn(
         "fixed inset-0 z-50 transition",
         open ? "pointer-events-auto bg-black/20" : "pointer-events-none bg-transparent",
       )}
+      onClick={onClose}
     >
       <div
         className={cn(
           "absolute inset-y-0 right-0 flex w-full max-w-[760px] flex-col border-l border-line bg-panel-strong shadow-editorial backdrop-blur transition duration-300",
           open ? "translate-x-0" : "translate-x-full",
         )}
+        onClick={(event) => event.stopPropagation()}
       >
         {card && currentStage && stageRecord ? (
           <>
@@ -79,7 +98,7 @@ export function CardDrawer({
                     {card.company || "未命名公司"} / {card.role || "未命名岗位"}
                   </h2>
                   <p className="mt-2 text-sm text-muted">
-                    更新于 {formatTimestamp(card.updatedAt)} · 当前列 {card.currentStageId}
+                    更新于 {formatTimestamp(card.updatedAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -105,13 +124,13 @@ export function CardDrawer({
 
             <div className="scroll-thin flex-1 overflow-y-auto px-5 py-5 sm:px-6">
               <section className="mb-6">
-                <div className="flex gap-2 overflow-x-auto pb-2">
+                <div className="flex flex-wrap gap-2">
                   {stages.map((stage) => (
                     <button
                       key={stage.id}
                       type="button"
                       className={cn(
-                        "shrink-0 rounded-full border px-3 py-2 text-sm transition",
+                        "rounded-full border px-3 py-2 text-sm transition",
                         selectedStageId === stage.id
                           ? "border-line-strong bg-paper text-ink"
                           : "border-line bg-paper-muted text-muted hover:text-ink",
@@ -176,27 +195,6 @@ export function CardDrawer({
                       onCardChange(card.id, { source: event.target.value })
                     }
                   />
-                </label>
-                <label className="space-y-2">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                    当前阶段
-                  </span>
-                  <select
-                    className={inputClassName}
-                    value={card.currentStageId}
-                    onChange={(event) => {
-                      onCardChange(card.id, {
-                        currentStageId: event.target.value,
-                      });
-                      onStageSelect(event.target.value);
-                    }}
-                  >
-                    {stages.map((stage) => (
-                      <option key={stage.id} value={stage.id}>
-                        {stage.name}
-                      </option>
-                    ))}
-                  </select>
                 </label>
                 <label className="space-y-2">
                   <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">

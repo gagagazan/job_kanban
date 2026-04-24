@@ -41,8 +41,17 @@ export function JobCardTile({ card, compact, stage, onOpen }: JobCardTileProps) 
         borderColor: tone.line,
         backgroundColor: "var(--panel-strong)",
       }}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      role="button"
+      tabIndex={0}
       className={cn(
-        "group relative rounded-2xl border shadow-[0_12px_24px_rgba(44,32,20,0.06)] transition-all duration-200",
+        "group relative cursor-pointer rounded-2xl border shadow-[0_12px_24px_rgba(44,32,20,0.06)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
         compact ? "p-3" : "p-4",
         isDragging && "z-20 scale-[1.01] shadow-editorial",
       )}
@@ -62,23 +71,17 @@ export function JobCardTile({ card, compact, stage, onOpen }: JobCardTileProps) 
           title="拖拽卡片"
           {...attributes}
           {...listeners}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            listeners?.onKeyDown?.(event);
+          }}
         >
           <GripVertical className="h-4 w-4" />
         </button>
       </div>
 
-      <div
-        className="mt-3 cursor-pointer space-y-3"
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onOpen();
-          }
-        }}
-        role="button"
-        tabIndex={0}
-      >
+      <div className="mt-3 space-y-3">
         <div className="flex flex-wrap gap-2">
           <span
             className="rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em]"

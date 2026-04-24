@@ -30,7 +30,7 @@
   --color-accent-rust: var(--accent-rust);
   --color-accent-sand: var(--accent-sand);
   --font-sans: var(--font-instrument-sans);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-instrument-sans);
   --font-mono: var(--font-ibm-plex-mono);
   --shadow-editorial: var(--shadow);
 }
@@ -106,6 +106,14 @@ textarea {
 .scroll-thin::-webkit-scrollbar-thumb {
   background: rgba(109, 98, 86, 0.35);
   border-radius: 999px;
+}
+
+.scroll-hidden {
+  scrollbar-width: none;
+}
+
+.scroll-hidden::-webkit-scrollbar {
+  display: none;
 }
 
 .editorial-noise {

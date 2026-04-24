@@ -12,7 +12,6 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   Download,
-  LayoutGrid,
   MoonStar,
   Plus,
   Settings2,
@@ -489,13 +488,6 @@ export function JobKanbanApp() {
     }));
   }
 
-  function setCompactMode(compactMode: boolean) {
-    setPreferences((currentPreferences) => ({
-      ...currentPreferences,
-      compactMode,
-    }));
-  }
-
   return (
     <div
       className="min-h-screen"
@@ -518,20 +510,9 @@ export function JobKanbanApp() {
         <section className="mb-6 border-b border-line pb-6">
           <div className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-4xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-muted">
-                Editorial Productivity Board
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <h1 className="font-display text-5xl leading-none text-ink">
-                  求职 AI Kanban
-                </h1>
-                <span className="rounded-full border border-line px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                  local-first
-                </span>
-                <span className="rounded-full border border-line px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                  next export
-                </span>
-              </div>
+              <h1 className="font-display text-5xl leading-none text-ink">
+                求职 AI Kanban
+              </h1>
               <p className="mt-4 max-w-3xl text-base leading-8 text-muted">
                 把公司调查、JD 解读、简历要点、套磁策略、面试复盘和定向练习放进同一张板里。
                 点开卡片后，先在抽屉里看清上下文，再决定复制 Prompt 或打开你的 AI 工具。
@@ -539,15 +520,6 @@ export function JobKanbanApp() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={toolbarButtonClassName}
-                title="切换紧凑模式"
-                onClick={() => setCompactMode(!preferences.compactMode)}
-              >
-                <LayoutGrid className="h-4 w-4" />
-                {preferences.compactMode ? "宽松视图" : "紧凑视图"}
-              </button>
               <button
                 type="button"
                 className={toolbarButtonClassName}
@@ -624,11 +596,11 @@ export function JobKanbanApp() {
 
         <section className="min-h-0 flex-1">
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
-            <div className="scroll-thin flex gap-4 overflow-x-auto pb-6">
+            <div className="scroll-hidden flex gap-4 overflow-x-auto pb-6">
               {orderedStages.map((stage) => (
                 <BoardColumn
                   key={stage.id}
-                  compact={preferences.compactMode}
+                  compact
                   stage={stage}
                   providerLabel={
                     providerMap.get(stage.defaultProviderId)?.name ?? "未配置 provider"
@@ -656,14 +628,18 @@ export function JobKanbanApp() {
         }}
         onDelete={handleDeleteCard}
         onCardChange={handleCardChange}
-        onStageSelect={setSelectedStageId}
+        onStageSelect={(stageId) => {
+          if (selectedCard && selectedCard.currentStageId !== stageId) {
+            handleCardChange(selectedCard.id, { currentStageId: stageId });
+          }
+          setSelectedStageId(stageId);
+        }}
         onStageRecordChange={handleStageRecordChange}
         onCopyPrompt={handleCopyPrompt}
         onOpenAi={handleOpenAi}
       />
 
       <SettingsPanel
-        compactMode={preferences.compactMode}
         open={settingsOpen}
         preferences={preferences}
         providers={providers}
@@ -675,7 +651,6 @@ export function JobKanbanApp() {
         onMoveStage={handleMoveStage}
         onRemoveProvider={handleRemoveProvider}
         onReset={handleReset}
-        onSetCompactMode={setCompactMode}
         onSetTheme={setTheme}
         onUpdateProvider={handleUpdateProvider}
         onUpdateStage={handleUpdateStage}
