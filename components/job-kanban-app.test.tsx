@@ -49,6 +49,31 @@ describe("JobKanbanApp", () => {
     expect(toast.closest('[role="status"]')).toHaveClass("pointer-events-none", "bottom-24");
   });
 
+  it("shows prompt preview before stage result fields in the card drawer", async () => {
+    const user = userEvent.setup();
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    const promptHeading = screen.getByText("Prompt预览");
+    const conversationLabel = screen.getByText("会话链接");
+    const takeawayLabel = screen.getByText("关键结论");
+
+    expect(promptHeading).toBeInTheDocument();
+    expect(screen.queryByText("Prompt Preview")).not.toBeInTheDocument();
+    expect(screen.queryByText("复制前先预览当前阶段会发给 AI 的内容。")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("阶段备注")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "阶段备注删除线" })).not.toBeInTheDocument();
+    expect(
+      promptHeading.compareDocumentPosition(conversationLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      conversationLabel.compareDocumentPosition(takeawayLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("writes stage takeaways back to localStorage", async () => {
     const user = userEvent.setup();
 
@@ -67,7 +92,7 @@ describe("JobKanbanApp", () => {
     });
   });
 
-  it("formats stage notes with markdown controls and marks stages with saved content", async () => {
+  it("formats stage takeaways with markdown controls and marks stages with saved content", async () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
@@ -83,24 +108,17 @@ describe("JobKanbanApp", () => {
 
     expect(takeawayField).toHaveValue("**阶段总结**");
 
-    const notesField = screen.getByLabelText("阶段备注") as HTMLTextAreaElement;
-    await user.clear(notesField);
-    await user.type(notesField, "需要删除");
-    notesField.setSelectionRange(0, "需要删除".length);
-    await user.click(screen.getByRole("button", { name: "阶段备注删除线" }));
-
     await waitFor(() => {
       const raw = window.localStorage.getItem("job-kanban.cards");
       const parsed = raw
         ? (JSON.parse(raw) as Array<{
             id: string;
-            stageRecords: Record<string, { notes: string; takeaways: string }>;
+            stageRecords: Record<string, { takeaways: string }>;
           }>)
         : [];
       const card = parsed.find((item) => item.id === "card-byte-datasci");
 
       expect(card?.stageRecords.jd?.takeaways).toBe("**阶段总结**");
-      expect(card?.stageRecords.jd?.notes).toBe("~~需要删除~~");
     });
   });
 
@@ -164,7 +182,10 @@ describe("JobKanbanApp", () => {
     const { container } = render(<JobKanbanApp />);
 
     expect(screen.queryByText("Active stages")).not.toBeInTheDocument();
-    expect(screen.getByText("Providers")).toBeInTheDocument();
+    expect(screen.getByText("机会总数")).toBeInTheDocument();
+    expect(screen.getAllByText("高优先级").length).toBeGreaterThan(0);
+    expect(screen.getByText("推进中")).toBeInTheDocument();
+    expect(screen.queryByText("Providers")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "设置" }));
     expect(screen.getByRole("heading", { name: "配置与模板" })).toBeInTheDocument();
@@ -190,6 +211,240 @@ describe("JobKanbanApp", () => {
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: "配置与模板" })).not.toBeInTheDocument();
     });
+  });
+
+  it("uses simplified home and settings copy", async () => {
+    const user = userEvent.setup();
+
+    render(<JobKanbanApp />);
+
+    expect(
+      screen.getByText("用一张看板跟进岗位机会，沉淀每个阶段的判断、素材和 AI 对话。"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/把公司调查/)).not.toBeInTheDocument();
+    expect(screen.queryByText("所有岗位机会都保存在浏览器本地。")).not.toBeInTheDocument();
+    expect(screen.queryByText("需要优先花时间推进或复盘的卡片。")).not.toBeInTheDocument();
+    expect(screen.queryByText("已经离开机会池，进入实质准备流程的岗位。")).not.toBeInTheDocument();
+    expect(screen.queryByText("可复用的 AI 工具入口数量。")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+
+    expect(screen.queryByText("主题会同步进导出文件。")).not.toBeInTheDocument();
+    expect(screen.getByText("导入成功后会直接覆盖本地浏览器数据。")).toBeInTheDocument();
+    expect(screen.queryByText(/v1 采用整包替换导入/)).not.toBeInTheDocument();
+    expect(
+      screen.getAllByPlaceholderText(
+        "留空时回退到 provider 的默认链接；也可以写带 {{prompt}} 的 URL。",
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByPlaceholderText("描述，例如 'Claude 首页 / 自定义 URL'").length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByPlaceholderText(/deeplink/)).not.toBeInTheDocument();
+  });
+
+  it("shows a themed horizontal scrollbar for the stage list", () => {
+    const { container } = render(<JobKanbanApp />);
+
+    const stageScroller = container.querySelector(".scroll-x-board");
+
+    expect(stageScroller).not.toBeNull();
+    expect(stageScroller).toHaveClass("overflow-x-auto", "pb-7");
+    expect(stageScroller).not.toHaveClass("scroll-hidden");
+  });
+
+  it("adds a blank custom stage from settings", async () => {
+    const user = userEvent.setup();
+    const defaults = getDefaultState();
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+    await user.click(screen.getByRole("button", { name: "新增阶段" }));
+
+    expect(screen.getByDisplayValue("自定义阶段")).toBeInTheDocument();
+
+    await waitFor(() => {
+      const raw = window.localStorage.getItem("job-kanban.stages");
+      const parsed = raw
+        ? (JSON.parse(raw) as Array<{
+            defaultProviderId: string;
+            name: string;
+            order: number;
+            promptTemplate: string;
+            urlTemplate: string;
+          }>)
+        : [];
+      const customStage = parsed.at(-1);
+
+      expect(parsed).toHaveLength(defaults.stages.length + 1);
+      expect(customStage).toMatchObject({
+        defaultProviderId: defaults.providers[0]?.id,
+        name: "自定义阶段",
+        order: defaults.stages.length,
+        promptTemplate: "",
+        urlTemplate: "",
+      });
+    });
+
+    expect(screen.getAllByText("自定义阶段").length).toBeGreaterThan(0);
+
+    await user.click(screen.getByTitle("关闭设置"));
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    expect(screen.getByRole("button", { name: "自定义阶段" })).toBeInTheDocument();
+  });
+
+  it("removes a newly added stage from settings", async () => {
+    const user = userEvent.setup();
+    const defaults = getDefaultState();
+    const confirmMock = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+    await user.click(screen.getByRole("button", { name: "新增阶段" }));
+    await user.click(screen.getByRole("button", { name: "删除阶段：自定义阶段" }));
+
+    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining("自定义阶段"));
+
+    await waitFor(() => {
+      const raw = window.localStorage.getItem("job-kanban.stages");
+      const parsed = raw
+        ? (JSON.parse(raw) as Array<{
+            name: string;
+            order: number;
+          }>)
+        : [];
+
+      expect(parsed).toHaveLength(defaults.stages.length);
+      expect(parsed.some((stage) => stage.name === "自定义阶段")).toBe(false);
+      expect(parsed.map((stage) => stage.order)).toEqual(
+        defaults.stages.map((_, index) => index),
+      );
+    });
+
+    expect(screen.queryByDisplayValue("自定义阶段")).not.toBeInTheDocument();
+  });
+
+  it("removes a default stage and migrates its cards to the previous stage", async () => {
+    const user = userEvent.setup();
+    const confirmMock = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+    await user.click(screen.getByRole("button", { name: "删除阶段：JD解读" }));
+
+    expect(confirmMock).toHaveBeenCalledWith(expect.stringContaining("公司调研"));
+
+    await waitFor(() => {
+      const rawStages = window.localStorage.getItem("job-kanban.stages");
+      const stages = rawStages
+        ? (JSON.parse(rawStages) as Array<{
+            id: string;
+            order: number;
+          }>)
+        : [];
+      const rawCards = window.localStorage.getItem("job-kanban.cards");
+      const cards = rawCards
+        ? (JSON.parse(rawCards) as Array<{
+            currentStageId: string;
+            id: string;
+            stageRecords: Record<string, unknown>;
+          }>)
+        : [];
+      const byteDanceCard = cards.find((card) => card.id === "card-byte-datasci");
+
+      expect(stages.some((stage) => stage.id === "jd")).toBe(false);
+      expect(stages.map((stage) => stage.order)).toEqual(
+        stages.map((_, index) => index),
+      );
+      expect(byteDanceCard?.currentStageId).toBe("research");
+      expect(byteDanceCard?.stageRecords.jd).toBeUndefined();
+    });
+
+    expect(screen.queryByDisplayValue("JD解读")).not.toBeInTheDocument();
+  });
+
+  it("keeps the stage and cards unchanged when stage deletion is cancelled", async () => {
+    const user = userEvent.setup();
+    const confirmMock = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+    await user.click(screen.getByRole("button", { name: "删除阶段：JD解读" }));
+
+    expect(confirmMock).toHaveBeenCalled();
+
+    await waitFor(() => {
+      const rawStages = window.localStorage.getItem("job-kanban.stages");
+      const stages = rawStages
+        ? (JSON.parse(rawStages) as Array<{
+            id: string;
+          }>)
+        : [];
+      const rawCards = window.localStorage.getItem("job-kanban.cards");
+      const cards = rawCards
+        ? (JSON.parse(rawCards) as Array<{
+            currentStageId: string;
+            id: string;
+            stageRecords: Record<string, unknown>;
+          }>)
+        : [];
+      const byteDanceCard = cards.find((card) => card.id === "card-byte-datasci");
+
+      expect(stages.some((stage) => stage.id === "jd")).toBe(true);
+      expect(byteDanceCard?.currentStageId).toBe("jd");
+      expect(byteDanceCard?.stageRecords.jd).toBeTruthy();
+    });
+    expect(screen.getByDisplayValue("JD解读")).toBeInTheDocument();
+  });
+
+  it("disables stage deletion when only one stage remains", async () => {
+    const user = userEvent.setup();
+    const defaults = getDefaultState();
+    const firstStage = defaults.stages[0]!;
+
+    window.localStorage.setItem("job-kanban.providers", JSON.stringify(defaults.providers));
+    window.localStorage.setItem("job-kanban.stages", JSON.stringify([firstStage]));
+    window.localStorage.setItem(
+      "job-kanban.cards",
+      JSON.stringify(
+        defaults.cards.map((card) => ({
+          ...card,
+          currentStageId: firstStage.id,
+        })),
+      ),
+    );
+    window.localStorage.setItem("job-kanban.preferences", JSON.stringify(defaults.preferences));
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+
+    expect(screen.getByRole("button", { name: "删除阶段：机会池" })).toBeDisabled();
+  });
+
+  it("shows the full template variable list after a prompt template is cleared", async () => {
+    const user = userEvent.setup();
+
+    render(<JobKanbanApp />);
+
+    await user.click(screen.getByRole("button", { name: "设置" }));
+
+    const promptFields = screen.getAllByLabelText("Prompt Template");
+    await user.clear(promptFields[0]);
+    await user.click(screen.getByRole("button", { name: "机会池 模板变量" }));
+
+    expect(promptFields[0]).toHaveValue("");
+    expect(screen.getByText("Prompt Template 可用变量")).toBeInTheDocument();
+    expect(screen.getByText("{{company}}")).toBeInTheDocument();
+    expect(screen.getByText("{{role}}")).toBeInTheDocument();
+    expect(screen.queryByText("{{takeaways}}")).not.toBeInTheDocument();
+    expect(screen.getByText("{{prompt}}")).toBeInTheDocument();
+    expect(screen.getByText(/完整渲染后的 Prompt/)).toBeInTheDocument();
   });
 
   it("uses the stage buttons as the only current stage control", async () => {

@@ -152,6 +152,7 @@ export function CardDrawer({
   onOpenAi,
 }: CardDrawerProps) {
   const open = Boolean(card && currentStage && stageRecord);
+  const conversationUrlInputId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -254,6 +255,73 @@ export function CardDrawer({
                       ) : null}
                     </button>
                   ))}
+                </div>
+              </section>
+
+              <section className="mb-8 rounded-[24px] border border-line bg-paper-muted px-4 py-4 sm:px-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-display text-2xl text-ink">{currentStage.name}</p>
+                    <p className="mt-1 text-sm leading-6 text-muted">
+                      {provider ? `打开工具：${provider.name}` : "还没有绑定 AI provider"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-[22px] border border-line bg-panel px-4 py-4">
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                    Prompt预览
+                  </p>
+                  <textarea
+                    className="min-h-[150px] w-full rounded-2xl border border-line bg-paper px-4 py-3 font-mono text-[12px] leading-6 text-ink outline-none"
+                    value={promptPreview}
+                    readOnly
+                  />
+                </div>
+
+                <div className="mt-5 grid gap-4">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
+                        htmlFor={conversationUrlInputId}
+                      >
+                        会话链接
+                      </label>
+                      {stageRecord.conversationUrl ? (
+                        <a
+                          className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition hover:border-line-strong"
+                          href={stageRecord.conversationUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          查看会话
+                          <ArrowUpRight className="h-4 w-4" />
+                        </a>
+                      ) : null}
+                    </div>
+                    <input
+                      id={conversationUrlInputId}
+                      className={inputClassName}
+                      value={stageRecord.conversationUrl}
+                      placeholder="把 AI 对话结果链接贴回这里"
+                      onChange={(event) =>
+                        onStageRecordChange(card.id, currentStage.id, {
+                          conversationUrl: event.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <MarkdownTextarea
+                    label="关键结论"
+                    value={stageRecord.takeaways}
+                    placeholder="把这一阶段最值得保留的结论写回来。"
+                    onChange={(value) =>
+                      onStageRecordChange(card.id, currentStage.id, {
+                        takeaways: value,
+                      })
+                    }
+                  />
                 </div>
               </section>
 
@@ -386,85 +454,6 @@ export function CardDrawer({
                     }
                   />
                 </label>
-              </section>
-
-              <section className="rounded-[24px] border border-line bg-paper-muted px-4 py-4 sm:px-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-display text-2xl text-ink">{currentStage.name}</p>
-                    <p className="mt-1 text-sm leading-6 text-muted">
-                      {provider ? `打开工具：${provider.name}` : "还没有绑定 AI provider"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid gap-4">
-                  <label className="space-y-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                      会话链接
-                    </span>
-                    <input
-                      className={inputClassName}
-                      value={stageRecord.conversationUrl}
-                      placeholder="把 AI 对话结果链接贴回这里"
-                      onChange={(event) =>
-                        onStageRecordChange(card.id, currentStage.id, {
-                          conversationUrl: event.target.value,
-                        })
-                      }
-                    />
-                  </label>
-                  <MarkdownTextarea
-                    label="关键结论"
-                    value={stageRecord.takeaways}
-                    placeholder="把这一阶段最值得保留的结论写回来。"
-                    onChange={(value) =>
-                      onStageRecordChange(card.id, currentStage.id, {
-                        takeaways: value,
-                      })
-                    }
-                  />
-                  <MarkdownTextarea
-                    label="阶段备注"
-                    value={stageRecord.notes}
-                    placeholder="这一阶段的补充说明、跟进动作或对话碎片。"
-                    onChange={(value) =>
-                      onStageRecordChange(card.id, currentStage.id, {
-                        notes: value,
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="mt-5 rounded-[22px] border border-line bg-panel px-4 py-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                        Prompt Preview
-                      </p>
-                      <p className="mt-1 text-sm text-muted">
-                        复制前先预览当前阶段会发给 AI 的内容。
-                      </p>
-                    </div>
-                    {stageRecord.conversationUrl ? (
-                      <a
-                        className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition hover:border-line-strong"
-                        href={stageRecord.conversationUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        查看会话
-                        <ArrowUpRight className="h-4 w-4" />
-                      </a>
-                    ) : null}
-                  </div>
-                  <textarea
-                    className="min-h-[220px] w-full rounded-2xl border border-line bg-paper px-4 py-3 font-mono text-[12px] leading-6 text-ink outline-none"
-                    value={promptPreview}
-                    readOnly
-                  />
-                </div>
-
               </section>
             </div>
 

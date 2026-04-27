@@ -3,6 +3,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  Braces,
   ChevronDown,
   Download,
   Plus,
@@ -11,8 +12,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
+import {
+  PROMPT_TEMPLATE_VARIABLES,
+  URL_TEMPLATE_EXTRA_VARIABLES,
+} from "@/lib/templates";
 import type { AiProvider, Preferences, StageConfig, ThemeMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +27,13 @@ type SettingsPanelProps = {
   providers: AiProvider[];
   stages: StageConfig[];
   onAddProvider: () => void;
+  onAddStage: () => void;
   onClose: () => void;
   onExport: () => void;
   onImportClick: () => void;
   onMoveStage: (stageId: string, direction: "up" | "down") => void;
   onRemoveProvider: (providerId: string) => void;
+  onRemoveStage: (stageId: string) => void;
   onReset: () => void;
   onSetTheme: (theme: ThemeMode) => void;
   onUpdateProvider: (providerId: string, patch: Partial<AiProvider>) => void;
@@ -46,16 +53,22 @@ export function SettingsPanel({
   providers,
   stages,
   onAddProvider,
+  onAddStage,
   onClose,
   onExport,
   onImportClick,
   onMoveStage,
   onRemoveProvider,
+  onRemoveStage,
   onReset,
   onSetTheme,
   onUpdateProvider,
   onUpdateStage,
 }: SettingsPanelProps) {
+  const [expandedVariableStageIds, setExpandedVariableStageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+
   useEffect(() => {
     if (!open) {
       return undefined;
@@ -70,6 +83,20 @@ export function SettingsPanel({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, open]);
+
+  function toggleVariableHint(stageId: string) {
+    setExpandedVariableStageIds((current) => {
+      const next = new Set(current);
+
+      if (next.has(stageId)) {
+        next.delete(stageId);
+      } else {
+        next.add(stageId);
+      }
+
+      return next;
+    });
+  }
 
   return (
     <div
@@ -114,7 +141,6 @@ export function SettingsPanel({
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="font-display text-2xl text-ink">板面偏好</p>
-                <p className="mt-1 text-sm text-muted">主题会同步进导出文件。</p>
               </div>
             </div>
             <div className="grid gap-4">
@@ -138,109 +164,197 @@ export function SettingsPanel({
           </section>
 
           <section className="mb-8 rounded-[24px] border border-line bg-paper-muted px-4 py-4">
-            <div className="mb-4">
-              <p className="font-display text-2xl text-ink">阶段模板</p>
-              <p className="mt-1 text-sm text-muted">
-                这里决定每一列的名字、顺序、Prompt 模板和打开哪个 AI 工具。
-              </p>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="font-display text-2xl text-ink">阶段模板</p>
+                <p className="mt-1 text-sm text-muted">
+                  这里决定每一列的名字、顺序、Prompt 模板和打开哪个 AI 工具。
+                </p>
+              </div>
+              <button
+                type="button"
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-4 text-sm text-ink transition hover:border-line-strong"
+                onClick={onAddStage}
+              >
+                <Plus className="h-4 w-4" />
+                新增阶段
+              </button>
             </div>
             <div className="space-y-5">
-              {stages.map((stage, index) => (
-                <div
-                  key={stage.id}
-                  className="rounded-[22px] border border-line bg-panel px-4 py-4"
-                >
-                  <div className="mb-4 flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <input
-                        className={cn(inputClassName, "font-display text-xl")}
-                        value={stage.name}
-                        onChange={(event) =>
-                          onUpdateStage(stage.id, { name: event.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-35"
-                        onClick={() => onMoveStage(stage.id, "up")}
-                        disabled={index === 0}
-                        title="上移阶段"
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-35"
-                        onClick={() => onMoveStage(stage.id, "down")}
-                        disabled={index === stages.length - 1}
-                        title="下移阶段"
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
+              {stages.map((stage, index) => {
+                const variableHintId = `template-variables-${stage.id}`;
+                const promptTemplateId = `prompt-template-${stage.id}`;
+                const variableHintOpen = expandedVariableStageIds.has(stage.id);
 
-                  <div className="mb-4">
-                    <label className="space-y-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                        Provider
-                      </span>
-                      <div className="relative">
-                        <select
-                          className={selectClassName}
-                          value={stage.defaultProviderId}
+                return (
+                  <div
+                    key={stage.id}
+                    className="rounded-[22px] border border-line bg-panel px-4 py-4"
+                  >
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <input
+                          className={cn(inputClassName, "font-display text-xl")}
+                          value={stage.name}
+                          onChange={(event) =>
+                            onUpdateStage(stage.id, { name: event.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-35"
+                          onClick={() => onMoveStage(stage.id, "up")}
+                          disabled={index === 0}
+                          title="上移阶段"
+                        >
+                          <ArrowUp className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-35"
+                          onClick={() => onMoveStage(stage.id, "down")}
+                          disabled={index === stages.length - 1}
+                          title="下移阶段"
+                        >
+                          <ArrowDown className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-35"
+                          aria-label={`删除阶段：${stage.name}`}
+                          onClick={() => onRemoveStage(stage.id)}
+                          disabled={stages.length <= 1}
+                          title="删除阶段"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mb-4">
+                      <label className="space-y-2">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                          Provider
+                        </span>
+                        <div className="relative">
+                          <select
+                            className={selectClassName}
+                            value={stage.defaultProviderId}
+                            onChange={(event) =>
+                              onUpdateStage(stage.id, {
+                                defaultProviderId: event.target.value,
+                              })
+                            }
+                          >
+                            {providers.map((provider) => (
+                              <option key={provider.id} value={provider.id}>
+                                {provider.name}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className={selectChevronClassName} />
+                        </div>
+                      </label>
+                    </div>
+
+                    <div className="grid gap-4">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label
+                            className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
+                            htmlFor={promptTemplateId}
+                          >
+                            Prompt Template
+                          </label>
+                          <button
+                            type="button"
+                            className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-paper-muted px-3 text-xs text-muted transition hover:border-line-strong hover:text-ink"
+                            aria-controls={variableHintId}
+                            aria-expanded={variableHintOpen}
+                            aria-label={`${stage.name} 模板变量`}
+                            onClick={() => toggleVariableHint(stage.id)}
+                          >
+                            <Braces className="h-3.5 w-3.5" />
+                            变量
+                            <ChevronDown
+                              className={cn(
+                                "h-3.5 w-3.5 transition",
+                                variableHintOpen && "rotate-180",
+                              )}
+                            />
+                          </button>
+                        </div>
+                        {variableHintOpen ? (
+                          <div
+                            id={variableHintId}
+                            className="rounded-2xl border border-line bg-paper-muted px-3 py-3"
+                          >
+                            <p className="mb-2 text-sm text-muted">
+                              Prompt Template 可用变量
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {PROMPT_TEMPLATE_VARIABLES.map((variable) => (
+                                <div
+                                  key={variable.key}
+                                  className="rounded-xl border border-line bg-panel px-3 py-2"
+                                >
+                                  <code className="font-mono text-xs text-ink">
+                                    {variable.token}
+                                  </code>
+                                  <p className="mt-1 text-xs leading-5 text-muted">
+                                    {variable.description}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="mt-3 rounded-xl border border-dashed border-line px-3 py-2">
+                              <p className="text-xs leading-5 text-muted">
+                                URL Override / Provider URL 额外可用：
+                                {URL_TEMPLATE_EXTRA_VARIABLES.map((variable) => (
+                                  <span key={variable.key}>
+                                    {" "}
+                                    <code className="font-mono text-ink">
+                                      {variable.token}
+                                    </code>
+                                    （{variable.description}）
+                                  </span>
+                                ))}
+                              </p>
+                            </div>
+                          </div>
+                        ) : null}
+                        <textarea
+                          id={promptTemplateId}
+                          className="min-h-[180px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong"
+                          value={stage.promptTemplate}
                           onChange={(event) =>
                             onUpdateStage(stage.id, {
-                              defaultProviderId: event.target.value,
+                              promptTemplate: event.target.value,
                             })
                           }
-                        >
-                          {providers.map((provider) => (
-                            <option key={provider.id} value={provider.id}>
-                              {provider.name}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className={selectChevronClassName} />
+                        />
                       </div>
-                    </label>
+                      <label className="space-y-2">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                          URL Override
+                        </span>
+                        <textarea
+                          className="min-h-[96px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong"
+                          value={stage.urlTemplate}
+                          placeholder="留空时回退到 provider 的默认链接；也可以写带 {{prompt}} 的 URL。"
+                          onChange={(event) =>
+                            onUpdateStage(stage.id, {
+                              urlTemplate: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
                   </div>
-
-                  <div className="grid gap-4">
-                    <label className="space-y-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                        Prompt Template
-                      </span>
-                      <textarea
-                        className="min-h-[180px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong"
-                        value={stage.promptTemplate}
-                        onChange={(event) =>
-                          onUpdateStage(stage.id, {
-                            promptTemplate: event.target.value,
-                          })
-                        }
-                      />
-                    </label>
-                    <label className="space-y-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                        URL Override
-                      </span>
-                      <textarea
-                        className="min-h-[96px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong"
-                        value={stage.urlTemplate}
-                        placeholder="留空时回退到 provider 的默认链接；也可以写带 {{prompt}} 的 deeplink。"
-                        onChange={(event) =>
-                          onUpdateStage(stage.id, {
-                            urlTemplate: event.target.value,
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -280,7 +394,7 @@ export function SettingsPanel({
                       <input
                         className={inputClassName}
                         value={provider.description}
-                        placeholder="描述，例如 'Claude 首页 / Raycast deeplink'"
+                        placeholder="描述，例如 'Claude 首页 / 自定义 URL'"
                         onChange={(event) =>
                           onUpdateProvider(provider.id, {
                             description: event.target.value,
@@ -316,7 +430,7 @@ export function SettingsPanel({
             <div className="mb-4">
               <p className="font-display text-2xl text-ink">导入 / 导出</p>
               <p className="mt-1 text-sm text-muted">
-                v1 采用整包替换导入。导入成功后会直接覆盖本地浏览器数据。
+                导入成功后会直接覆盖本地浏览器数据。
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">

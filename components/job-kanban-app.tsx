@@ -387,11 +387,76 @@ export function JobKanbanApp() {
     );
   }
 
+  function handleAddStage() {
+    setStages((currentStages) => {
+      const sortedStages = sortStages(currentStages);
+      const nextStage: StageConfig = {
+        id: createId(),
+        name: "自定义阶段",
+        order: sortedStages.length,
+        defaultProviderId: providers[0]?.id ?? "",
+        promptTemplate: "",
+        urlTemplate: "",
+      };
+
+      return resequenceStages([...sortedStages, nextStage]);
+    });
+    showToast("已新增阶段。", "success");
+  }
+
+  function handleRemoveStage(stageId: string) {
+    const sortedStages = orderedStages;
+
+    if (sortedStages.length <= 1) {
+      showToast("至少保留一个阶段。", "error");
+      return;
+    }
+
+    const stageIndex = sortedStages.findIndex((stage) => stage.id === stageId);
+    const stage = sortedStages[stageIndex];
+    const fallbackStage = sortedStages[stageIndex - 1] ?? sortedStages[stageIndex + 1];
+
+    if (!stage || !fallbackStage) {
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `确认删除阶段「${stage.name}」吗？该阶段里的卡片会移动到「${fallbackStage.name}」，并删除这些卡片在该阶段的记录。`,
+      )
+    ) {
+      return;
+    }
+
+    setStages((currentStages) =>
+      resequenceStages(sortStages(currentStages).filter((item) => item.id !== stageId)),
+    );
+    setCards((currentCards) =>
+      currentCards.map((card) => {
+        const stageRecords = { ...card.stageRecords };
+        const moved = card.currentStageId === stageId;
+
+        delete stageRecords[stageId];
+
+        return {
+          ...card,
+          currentStageId: moved ? fallbackStage.id : card.currentStageId,
+          stageRecords,
+          updatedAt: moved ? nowIso() : card.updatedAt,
+        };
+      }),
+    );
+    setSelectedStageId((currentStageId) =>
+      currentStageId === stageId ? fallbackStage.id : currentStageId,
+    );
+    showToast("阶段已删除。", "success");
+  }
+
   function handleAddProvider() {
     const nextProvider: AiProvider = {
       id: createId(),
       name: "Custom Provider",
-      description: "填写你自己的 deeplink 或网页链接。",
+      description: "填写你自己的 URL 或网页链接。",
       urlTemplate: "",
     };
 
@@ -548,8 +613,7 @@ export function JobKanbanApp() {
                 求职 AI Kanban
               </h1>
               <p className="mt-4 max-w-3xl text-base leading-8 text-muted">
-                把公司调查、JD 解读、简历要点、套磁策略、面试复盘和定向练习放进同一张板里。
-                点开卡片后，先在抽屉里看清上下文，再决定复制 Prompt 或打开你的 AI 工具。
+                用一张看板跟进岗位机会，沉淀每个阶段的判断、素材和 AI 对话。
               </p>
             </div>
 
@@ -596,34 +660,24 @@ export function JobKanbanApp() {
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-3">
             <article className="rounded-[24px] border border-line bg-panel px-4 py-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                Total cards
+                机会总数
               </p>
               <p className="mt-3 font-display text-4xl text-ink">{cards.length}</p>
-              <p className="mt-2 text-sm text-muted">所有岗位机会都保存在浏览器本地。</p>
             </article>
             <article className="rounded-[24px] border border-line bg-panel px-4 py-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                High priority
+                高优先级
               </p>
               <p className="mt-3 font-display text-4xl text-ink">{totalHighPriority}</p>
-              <p className="mt-2 text-sm text-muted">需要优先花时间推进或复盘的卡片。</p>
             </article>
             <article className="rounded-[24px] border border-line bg-panel px-4 py-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                In progress
+                推进中
               </p>
               <p className="mt-3 font-display text-4xl text-ink">{progressedCards}</p>
-              <p className="mt-2 text-sm text-muted">已经离开机会池，进入实质准备流程的岗位。</p>
-            </article>
-            <article className="rounded-[24px] border border-line bg-panel px-4 py-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                Providers
-              </p>
-              <p className="mt-3 font-display text-4xl text-ink">{providers.length}</p>
-              <p className="mt-2 text-sm text-muted">可复用的 AI 工具入口数量。</p>
             </article>
           </div>
         </section>
@@ -636,7 +690,7 @@ export function JobKanbanApp() {
             onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
           >
-            <div className="scroll-hidden flex gap-4 overflow-x-auto pb-6">
+            <div className="scroll-x-board flex gap-4 overflow-x-auto pb-7">
               {orderedStages.map((stage) => (
                 <BoardColumn
                   key={stage.id}
@@ -691,11 +745,13 @@ export function JobKanbanApp() {
         providers={providers}
         stages={orderedStages}
         onAddProvider={handleAddProvider}
+        onAddStage={handleAddStage}
         onClose={() => setSettingsOpen(false)}
         onExport={handleExport}
         onImportClick={() => fileInputRef.current?.click()}
         onMoveStage={handleMoveStage}
         onRemoveProvider={handleRemoveProvider}
+        onRemoveStage={handleRemoveStage}
         onReset={handleReset}
         onSetTheme={setTheme}
         onUpdateProvider={handleUpdateProvider}

@@ -21,6 +21,26 @@ describe("storage", () => {
     expect(state.providers[0]?.name).toBe(defaults.providers[0]?.name);
   });
 
+  it("uses ChatGPT, Gemini, Claude as the default provider order", () => {
+    expect(getDefaultState().providers.map((provider) => provider.name)).toEqual([
+      "ChatGPT",
+      "Gemini",
+      "Claude",
+    ]);
+  });
+
+  it("uses ChatGPT for every default stage provider", () => {
+    expect(getDefaultState().stages.every((stage) => stage.defaultProviderId === "chatgpt")).toBe(
+      true,
+    );
+  });
+
+  it("does not include takeaways placeholders in default prompt templates", () => {
+    expect(
+      getDefaultState().stages.every((stage) => !stage.promptTemplate.includes("{{takeaways}}")),
+    ).toBe(true);
+  });
+
   it("restores a previously exported snapshot", () => {
     const defaults = getDefaultState();
     const bundle = createExportBundle(defaults);

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_CARDS, DEFAULT_STAGES, createStageRecord } from "@/lib/defaults";
-import { encodeQueryValues, renderAiUrl, renderPrompt } from "@/lib/templates";
+import {
+  PROMPT_TEMPLATE_VARIABLES,
+  URL_TEMPLATE_EXTRA_VARIABLES,
+  URL_TEMPLATE_VARIABLES,
+  encodeQueryValues,
+  renderAiUrl,
+  renderPrompt,
+} from "@/lib/templates";
 
 describe("templates", () => {
   it("renders prompt placeholders and keeps missing values empty", () => {
@@ -14,7 +21,25 @@ describe("templates", () => {
     expect(prompt).toContain("公司：AWS");
     expect(prompt).toContain("地点：Singapore");
     expect(prompt).toContain("来源：LinkedIn");
-    expect(prompt).toContain("已有结论：");
+    expect(prompt).not.toContain("{{");
+  });
+
+  it("renders removed takeaways placeholders as empty text", () => {
+    const stage = {
+      ...DEFAULT_STAGES[0]!,
+      promptTemplate: "关键结论：{{takeaways}}。",
+    };
+    const card = DEFAULT_CARDS[0];
+
+    const prompt = renderPrompt(
+      stage,
+      card,
+      createStageRecord({
+        takeaways: "旧结论不会进入模板",
+      }),
+    );
+
+    expect(prompt).toBe("关键结论：。");
   });
 
   it("encodes only query values after placeholder replacement", () => {
@@ -53,5 +78,28 @@ describe("templates", () => {
 
     expect(url).toContain("location=Singapore");
     expect(url).toContain("source=LinkedIn");
+  });
+
+  it("documents prompt and URL template variables from one source", () => {
+    expect(PROMPT_TEMPLATE_VARIABLES.map((variable) => variable.token)).toEqual([
+      "{{company}}",
+      "{{role}}",
+      "{{location}}",
+      "{{source}}",
+      "{{jdUrl}}",
+      "{{jdText}}",
+      "{{notes}}",
+      "{{stageName}}",
+    ]);
+    expect(URL_TEMPLATE_EXTRA_VARIABLES).toEqual([
+      expect.objectContaining({
+        token: "{{prompt}}",
+        description: "完整渲染后的 Prompt",
+      }),
+    ]);
+    expect(URL_TEMPLATE_VARIABLES.map((variable) => variable.token)).toContain("{{prompt}}");
+    expect(URL_TEMPLATE_VARIABLES.map((variable) => variable.token)).not.toContain(
+      "{{takeaways}}",
+    );
   });
 });

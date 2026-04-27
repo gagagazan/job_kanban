@@ -13,12 +13,6 @@ export const EXPORT_BUNDLE_VERSION = "1" as const;
 
 export const DEFAULT_PROVIDERS: AiProvider[] = [
   {
-    id: "claude",
-    name: "Claude",
-    description: "默认打开 Claude 首页，后续可替换成你的 deeplink。",
-    urlTemplate: "https://claude.ai/",
-  },
-  {
     id: "chatgpt",
     name: "ChatGPT",
     description: "默认打开 ChatGPT 首页；如果你有参数格式，可以改成带 {{prompt}} 的链接。",
@@ -30,6 +24,12 @@ export const DEFAULT_PROVIDERS: AiProvider[] = [
     description: "默认打开 Gemini 首页。",
     urlTemplate: "https://gemini.google.com/",
   },
+  {
+    id: "claude",
+    name: "Claude",
+    description: "默认打开 Claude 首页，后续可替换成你的 URL。",
+    urlTemplate: "https://claude.ai/",
+  },
 ];
 
 export const DEFAULT_STAGES: StageConfig[] = [
@@ -37,7 +37,7 @@ export const DEFAULT_STAGES: StageConfig[] = [
     id: "opportunity",
     name: "机会池",
     order: 0,
-    defaultProviderId: "claude",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
       "你是我的求职助理。请基于下面的岗位机会，先帮我判断是否值得投入时间。\n\n公司：{{company}}\n岗位：{{role}}\n地点：{{location}}\n来源：{{source}}\nJD 链接：{{jdUrl}}\nJD 摘要：{{jdText}}\n我当前备注：{{notes}}\n\n请输出：\n1. 值不值得投\n2. 风险点\n3. 需要补的背景信息\n4. 下一步建议",
@@ -46,10 +46,10 @@ export const DEFAULT_STAGES: StageConfig[] = [
     id: "research",
     name: "公司调研",
     order: 1,
-    defaultProviderId: "claude",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请帮我做一份求职前的公司调研备忘。\n\n公司：{{company}}\n岗位：{{role}}\n地点：{{location}}\n来源：{{source}}\nJD 摘要：{{jdText}}\n已有结论：{{takeaways}}\n\n请从业务、团队、技术栈、近期口碑、岗位真实吸引力、潜在雷点六个维度输出，并告诉我面试时值得反问什么。",
+      "请帮我做一份求职前的公司调研备忘。\n\n公司：{{company}}\n岗位：{{role}}\n地点：{{location}}\n来源：{{source}}\nJD 摘要：{{jdText}}\n\n请从业务、团队、技术栈、近期口碑、岗位真实吸引力、潜在雷点六个维度输出，并告诉我面试时值得反问什么。",
   },
   {
     id: "jd",
@@ -67,43 +67,43 @@ export const DEFAULT_STAGES: StageConfig[] = [
     defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请把我的经历改写成更贴合该岗位的简历要点。\n\n目标公司：{{company}}\n目标岗位：{{role}}\nJD 摘要：{{jdText}}\n我当前备注：{{notes}}\n前序结论：{{takeaways}}\n\n请输出：\n1. 必须强化的经历点\n2. 可删减的无关信息\n3. 适合放在简历前半部分的 bullet\n4. 一段 60-80 字的求职摘要",
+      "请把我的经历改写成更贴合该岗位的简历要点。\n\n目标公司：{{company}}\n目标岗位：{{role}}\nJD 摘要：{{jdText}}\n我当前备注：{{notes}}\n\n请输出：\n1. 必须强化的经历点\n2. 可删减的无关信息\n3. 适合放在简历前半部分的 bullet\n4. 一段 60-80 字的求职摘要",
   },
   {
     id: "outreach",
     name: "套磁策略",
     order: 4,
-    defaultProviderId: "claude",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请基于这个岗位，帮我准备更自然的套磁策略。\n\n公司：{{company}}\n岗位：{{role}}\n来源：{{source}}\n地点：{{location}}\nJD 摘要：{{jdText}}\n可用备注：{{notes}}\n关键结论：{{takeaways}}\n\n请分别给我：\n1. 熟人内推话术\n2. 陌生人冷启动私信\n3. 邮件标题建议\n4. 一句不卑不亢的 closing",
+      "请基于这个岗位，帮我准备更自然的套磁策略。\n\n公司：{{company}}\n岗位：{{role}}\n来源：{{source}}\n地点：{{location}}\nJD 摘要：{{jdText}}\n可用备注：{{notes}}\n\n请分别给我：\n1. 熟人内推话术\n2. 陌生人冷启动私信\n3. 邮件标题建议\n4. 一句不卑不亢的 closing",
   },
   {
     id: "interview",
     name: "面试复盘",
     order: 5,
-    defaultProviderId: "claude",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请帮我做一份结构化面试复盘。\n\n公司：{{company}}\n岗位：{{role}}\n本轮阶段：{{stageName}}\n我记录下来的内容：{{notes}}\n关键结论：{{takeaways}}\n\n请输出：\n1. 面试官最关注什么\n2. 我答得好的地方\n3. 暴露出的短板\n4. 下轮需要补什么\n5. 一段 100 字内复盘摘要",
+      "请帮我做一份结构化面试复盘。\n\n公司：{{company}}\n岗位：{{role}}\n本轮阶段：{{stageName}}\n我记录下来的内容：{{notes}}\n\n请输出：\n1. 面试官最关注什么\n2. 我答得好的地方\n3. 暴露出的短板\n4. 下轮需要补什么\n5. 一段 100 字内复盘摘要",
   },
   {
     id: "practice",
     name: "定向练习",
     order: 6,
-    defaultProviderId: "gemini",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请根据下面这条求职机会，给我做一份定向练习清单。\n\n公司：{{company}}\n岗位：{{role}}\nJD 摘要：{{jdText}}\n我当前短板或备注：{{notes}}\n之前结论：{{takeaways}}\n\n请按高优先级到低优先级输出：\n1. 应补的知识点\n2. 应练的面试题\n3. 建议准备的项目案例\n4. 48 小时内可执行的冲刺计划",
+      "请根据下面这条求职机会，给我做一份定向练习清单。\n\n公司：{{company}}\n岗位：{{role}}\nJD 摘要：{{jdText}}\n我当前短板或备注：{{notes}}\n\n请按高优先级到低优先级输出：\n1. 应补的知识点\n2. 应练的面试题\n3. 建议准备的项目案例\n4. 48 小时内可执行的冲刺计划",
   },
   {
     id: "done",
     name: "已完成",
     order: 7,
-    defaultProviderId: "claude",
+    defaultProviderId: "chatgpt",
     urlTemplate: "",
     promptTemplate:
-      "请帮我给这条求职机会做一个结案总结。\n\n公司：{{company}}\n岗位：{{role}}\n最终结论：{{takeaways}}\n完整备注：{{notes}}\n\n请输出：\n1. 这次流程最有价值的经验\n2. 以后遇到类似岗位时的提醒\n3. 是否值得继续保持联系",
+      "请帮我给这条求职机会做一个结案总结。\n\n公司：{{company}}\n岗位：{{role}}\n完整备注：{{notes}}\n\n请输出：\n1. 这次流程最有价值的经验\n2. 以后遇到类似岗位时的提醒\n3. 是否值得继续保持联系",
   },
 ];
 
