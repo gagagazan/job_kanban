@@ -5,6 +5,9 @@ import {
   buildCardMarkdown,
   createMarkdownFilename,
   hasStageRecordContent,
+  htmlToMarkdown,
+  markdownToSafeHtml,
+  plainTextToMarkdown,
   wrapMarkdownSelection,
 } from "@/lib/markdown";
 
@@ -81,5 +84,34 @@ describe("markdown helpers", () => {
     });
 
     expect(filename).toBe("A-B-Team-PM-Lead.md");
+  });
+
+  it("converts common rich HTML into markdown", () => {
+    const markdown = htmlToMarkdown(
+      '<p><strong>重点</strong> <em>补充</em> <a href="https://example.com">链接</a></p><ul><li>条目</li></ul>',
+    );
+
+    expect(markdown).toBe("**重点** *补充* [链接](https://example.com)\n\n- 条目");
+  });
+
+  it("keeps plain text paste line breaks", () => {
+    expect(plainTextToMarkdown("第一行\r\n第二行\n\n第三行")).toBe(
+      "第一行\n第二行\n\n第三行",
+    );
+  });
+
+  it("falls unsupported styled HTML back to text", () => {
+    expect(htmlToMarkdown('<span style="color:red;font-size:32px">只保留文字</span>')).toBe(
+      "只保留文字",
+    );
+  });
+
+  it("filters unsafe link protocols when converting and rendering", () => {
+    expect(htmlToMarkdown('<a href="javascript:alert(1)">危险链接</a>')).toBe("危险链接");
+
+    const html = markdownToSafeHtml("[危险链接](javascript:alert(1))");
+    expect(html).toContain("危险链接");
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain("<a ");
   });
 });

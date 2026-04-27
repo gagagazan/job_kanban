@@ -80,9 +80,11 @@ describe("JobKanbanApp", () => {
     render(<JobKanbanApp />);
     await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
 
-    const takeawayField = screen.getByLabelText("关键结论");
-    await user.clear(takeawayField);
-    await user.type(takeawayField, "新的阶段总结");
+    const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
+    takeawayField.innerHTML = "新的阶段总结";
+    fireEvent.input(takeawayField);
+
+    expect(takeawayField).toHaveTextContent("新的阶段总结");
 
     await waitFor(() => {
       const raw = window.localStorage.getItem("job-kanban.cards");
@@ -92,21 +94,83 @@ describe("JobKanbanApp", () => {
     });
   });
 
-  it("formats stage takeaways with markdown controls and marks stages with saved content", async () => {
+  it("does not show manual formatting controls for stage takeaways", async () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
     await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
 
     expect(screen.getAllByTitle("已有阶段记录").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "关键结论加粗" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "关键结论斜体" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "关键结论删除线" })).not.toBeInTheDocument();
+  });
 
-    const takeawayField = screen.getByLabelText("关键结论") as HTMLTextAreaElement;
-    await user.clear(takeawayField);
-    await user.type(takeawayField, "阶段总结");
-    takeawayField.setSelectionRange(0, "阶段总结".length);
-    await user.click(screen.getByRole("button", { name: "关键结论加粗" }));
+  it("shows the takeaway placeholder outside the editable content", async () => {
+    const user = userEvent.setup();
 
-    expect(takeawayField).toHaveValue("**阶段总结**");
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
+    takeawayField.innerHTML = "";
+    fireEvent.input(takeawayField);
+
+    const placeholder = screen.getByText("把这一阶段最值得保留的结论写回来。");
+
+    expect(takeawayField).toHaveAttribute(
+      "aria-placeholder",
+      "把这一阶段最值得保留的结论写回来。",
+    );
+    expect(takeawayField).not.toContainElement(placeholder);
+    expect(takeawayField).toHaveTextContent("");
+  });
+
+  it("pastes rich takeaways as markdown and exports the converted content", async () => {
+    const user = userEvent.setup();
+    let exportedBlob: Blob | null = null;
+
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn((blob: Blob) => {
+        exportedBlob = blob;
+        return "blob:job-card";
+      }),
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+
+    const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
+    takeawayField.innerHTML = "";
+    fireEvent.input(takeawayField);
+
+    await user.click(takeawayField);
+    fireEvent.paste(takeawayField, {
+      clipboardData: {
+        getData: (type: string) => {
+          if (type === "text/html") {
+            return '<p><strong>重点</strong> <em>补充</em> <a href="https://example.com">链接</a></p><ul><li>条目</li></ul>';
+          }
+
+          if (type === "text/plain") {
+            return "重点 补充 链接\n条目";
+          }
+
+          return "";
+        },
+      },
+    });
+
+    expect(takeawayField.querySelector("strong")).toHaveTextContent("重点");
+    expect(takeawayField.querySelector("em")).toHaveTextContent("补充");
+    expect(takeawayField.querySelector("a")).toHaveAttribute("href", "https://example.com");
+    expect(takeawayField.querySelector("li")).toHaveTextContent("条目");
 
     await waitFor(() => {
       const raw = window.localStorage.getItem("job-kanban.cards");
@@ -118,8 +182,17 @@ describe("JobKanbanApp", () => {
         : [];
       const card = parsed.find((item) => item.id === "card-byte-datasci");
 
-      expect(card?.stageRecords.jd?.takeaways).toBe("**阶段总结**");
+      expect(card?.stageRecords.jd?.takeaways).toBe(
+        "**重点** *补充* [链接](https://example.com)\n\n- 条目",
+      );
     });
+
+    await user.click(screen.getByRole("button", { name: "导出 Markdown" }));
+
+    expect(exportedBlob).not.toBeNull();
+    await expect((exportedBlob as Blob).text()).resolves.toContain(
+      "**重点** *补充* [链接](https://example.com)\n\n- 条目",
+    );
   });
 
   it("downloads a markdown export for the selected card", async () => {

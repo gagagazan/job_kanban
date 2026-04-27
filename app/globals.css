@@ -166,6 +166,68 @@ textarea {
   display: none;
 }
 
+.rich-markdown-editor p {
+  margin: 0 0 0.75rem;
+}
+
+.rich-markdown-editor p:last-child,
+.rich-markdown-editor ul:last-child,
+.rich-markdown-editor ol:last-child,
+.rich-markdown-editor blockquote:last-child,
+.rich-markdown-editor pre:last-child {
+  margin-bottom: 0;
+}
+
+.rich-markdown-editor h3,
+.rich-markdown-editor h4 {
+  margin: 0 0 0.75rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.rich-markdown-editor ul,
+.rich-markdown-editor ol {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.rich-markdown-editor ul {
+  list-style: disc;
+}
+
+.rich-markdown-editor ol {
+  list-style: decimal;
+}
+
+.rich-markdown-editor blockquote {
+  margin: 0 0 0.75rem;
+  border-left: 3px solid var(--line-strong);
+  padding-left: 0.9rem;
+  color: var(--muted);
+}
+
+.rich-markdown-editor code {
+  border-radius: 0.45rem;
+  background: var(--paper);
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 0.85em;
+}
+
+.rich-markdown-editor pre {
+  margin: 0 0 0.75rem;
+  overflow-x: auto;
+  border-radius: 1rem;
+  background: var(--paper);
+  padding: 0.85rem;
+}
+
+.rich-markdown-editor a {
+  color: var(--accent-teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .editorial-noise {
   position: relative;
 }

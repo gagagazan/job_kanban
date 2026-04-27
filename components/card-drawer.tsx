@@ -9,10 +9,15 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { type ClipboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import type { AiProvider, JobCard, StageConfig, StageRecord } from "@/lib/types";
-import { hasStageRecordContent, wrapMarkdownSelection } from "@/lib/markdown";
+import {
+  hasStageRecordContent,
+  htmlToMarkdown,
+  markdownToSafeHtml,
+  plainTextToMarkdown,
+} from "@/lib/markdown";
 import { cn, formatTimestamp, toTagInput, toTagList } from "@/lib/utils";
 
 type CardDrawerProps = {
@@ -44,10 +49,8 @@ const selectChevronClassName =
   "pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted";
 const textareaClassName =
   "min-h-[120px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition placeholder:text-muted focus:border-line-strong";
-const markdownButtonClassName =
-  "inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-panel text-xs font-semibold text-muted transition hover:border-line-strong hover:text-ink";
 
-function MarkdownTextarea({
+function RichMarkdownEditor({
   label,
   placeholder,
   value,
@@ -59,79 +62,132 @@ function MarkdownTextarea({
   onChange: (value: string) => void;
 }) {
   const id = useId();
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const lastValueRef = useRef(value);
+  const [empty, setEmpty] = useState(!value.trim());
 
-  function applyMarkdown(prefix: string, buttonPlaceholder: string, suffix = prefix) {
-    const textarea = textareaRef.current;
-    const result = wrapMarkdownSelection({
-      value,
-      selectionStart: textarea?.selectionStart ?? value.length,
-      selectionEnd: textarea?.selectionEnd ?? value.length,
-      prefix,
-      suffix,
-      placeholder: buttonPlaceholder,
-    });
+  useEffect(() => {
+    const editor = editorRef.current;
 
-    onChange(result.value);
-    window.requestAnimationFrame(() => {
-      const currentTextarea = textareaRef.current;
-      currentTextarea?.focus();
-      currentTextarea?.setSelectionRange(result.selectionStart, result.selectionEnd);
-    });
+    if (!editor) {
+      return;
+    }
+
+    if (lastValueRef.current !== value || editor.innerHTML === "") {
+      editor.innerHTML = markdownToSafeHtml(value);
+      lastValueRef.current = value;
+      setEmpty(!value.trim());
+    }
+  }, [value]);
+
+  function emit(valueFromEditor: string) {
+    lastValueRef.current = valueFromEditor;
+    setEmpty(!valueFromEditor.trim());
+    onChange(valueFromEditor);
+  }
+
+  function emitCurrentEditorValue() {
+    const editor = editorRef.current;
+
+    if (!editor) {
+      return;
+    }
+
+    emit(htmlToMarkdown(editor.innerHTML));
+  }
+
+  function insertMarkdown(markdown: string) {
+    const editor = editorRef.current;
+
+    if (!editor || !markdown.trim()) {
+      return;
+    }
+
+    const range = getEditorRange(editor);
+    const template = document.createElement("template");
+    template.innerHTML = markdownToSafeHtml(markdown);
+    const fragment = template.content;
+    const lastChild = fragment.lastChild;
+
+    range.deleteContents();
+    range.insertNode(fragment);
+
+    if (lastChild) {
+      const selection = window.getSelection();
+      const nextRange = document.createRange();
+      nextRange.setStartAfter(lastChild);
+      nextRange.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(nextRange);
+    }
+
+    emitCurrentEditorValue();
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
+    event.preventDefault();
+
+    const html = event.clipboardData.getData("text/html");
+    const text = event.clipboardData.getData("text/plain");
+    const pastedMarkdown = html ? htmlToMarkdown(html) : plainTextToMarkdown(text);
+
+    insertMarkdown(pastedMarkdown);
   }
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <label
-          className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
-          htmlFor={id}
-        >
-          {label}
-        </label>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className={markdownButtonClassName}
-            aria-label={`${label}加粗`}
-            title="加粗"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => applyMarkdown("**", "粗体")}
+      <label
+        className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted"
+        htmlFor={id}
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <div
+          id={id}
+          ref={editorRef}
+          aria-label={label}
+          aria-multiline="true"
+          aria-placeholder={placeholder}
+          className={cn(
+            "rich-markdown-editor min-h-[120px] w-full rounded-2xl border border-line bg-paper-muted px-4 py-3 text-sm leading-6 text-ink outline-none transition focus:border-line-strong",
+          )}
+          contentEditable
+          role="textbox"
+          suppressContentEditableWarning
+          onInput={emitCurrentEditorValue}
+          onPaste={handlePaste}
+        />
+        {empty ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 right-4 top-3 text-sm leading-6 text-muted"
           >
-            B
-          </button>
-          <button
-            type="button"
-            className={cn(markdownButtonClassName, "italic")}
-            aria-label={`${label}斜体`}
-            title="斜体"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => applyMarkdown("*", "斜体")}
-          >
-            I
-          </button>
-          <button
-            type="button"
-            className={cn(markdownButtonClassName, "line-through")}
-            aria-label={`${label}删除线`}
-            title="删除线"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => applyMarkdown("~~", "删除线")}
-          >
-            S
-          </button>
-        </div>
+            {placeholder}
+          </span>
+        ) : null}
       </div>
-      <textarea
-        id={id}
-        ref={textareaRef}
-        className={textareaClassName}
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
     </div>
   );
+}
+
+function getEditorRange(editor: HTMLElement) {
+  const selection = window.getSelection();
+
+  if (selection?.rangeCount) {
+    const currentRange = selection.getRangeAt(0);
+
+    if (editor.contains(currentRange.commonAncestorContainer)) {
+      return currentRange;
+    }
+  }
+
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  return range;
 }
 
 export function CardDrawer({
@@ -312,7 +368,7 @@ export function CardDrawer({
                       }
                     />
                   </div>
-                  <MarkdownTextarea
+                  <RichMarkdownEditor
                     label="关键结论"
                     value={stageRecord.takeaways}
                     placeholder="把这一阶段最值得保留的结论写回来。"
