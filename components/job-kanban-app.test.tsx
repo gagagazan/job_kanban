@@ -192,7 +192,7 @@ describe("JobKanbanApp", () => {
     expect(screen.queryByText("Enabled")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/启用状态/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText("Theme"));
+    await user.click(screen.getByLabelText("主题"));
     expect(screen.getByRole("heading", { name: "配置与模板" })).toBeInTheDocument();
 
     const settingsBackdrop = container.querySelector(".fixed.inset-0.z-40");
@@ -229,6 +229,13 @@ describe("JobKanbanApp", () => {
 
     await user.click(screen.getByRole("button", { name: "设置" }));
 
+    expect(screen.getByText("主题")).toBeInTheDocument();
+    expect(screen.queryByText("板面偏好")).not.toBeInTheDocument();
+    expect(screen.queryByText("Theme")).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "纸面" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "夜色" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Paper" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Night" })).not.toBeInTheDocument();
     expect(screen.queryByText("主题会同步进导出文件。")).not.toBeInTheDocument();
     expect(screen.getByText("导入成功后会直接覆盖本地浏览器数据。")).toBeInTheDocument();
     expect(screen.queryByText(/v1 采用整包替换导入/)).not.toBeInTheDocument();

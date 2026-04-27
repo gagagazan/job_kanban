@@ -140,26 +140,24 @@ export function SettingsPanel({
           <section className="mb-8 rounded-[24px] border border-line bg-paper-muted px-4 py-4">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="font-display text-2xl text-ink">板面偏好</p>
+                <p className="font-display text-2xl text-ink">主题</p>
               </div>
             </div>
             <div className="grid gap-4">
-              <label className="space-y-2">
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                  Theme
-                </span>
+              <div>
                 <div className="relative">
                   <select
+                    aria-label="主题"
                     className={selectClassName}
                     value={preferences.theme}
                     onChange={(event) => onSetTheme(event.target.value as ThemeMode)}
                   >
-                    <option value="paper">Paper</option>
-                    <option value="night">Night</option>
+                    <option value="paper">纸面</option>
+                    <option value="night">夜色</option>
                   </select>
                   <ChevronDown className={selectChevronClassName} />
                 </div>
-              </label>
+              </div>
             </div>
           </section>
 
@@ -363,7 +361,7 @@ export function SettingsPanel({
               <div>
                 <p className="font-display text-2xl text-ink">AI Providers</p>
                 <p className="mt-1 text-sm text-muted">
-                  复用常用工具入口；阶段可以覆盖这里的 URL 模板。
+                  在这里管理 AI 工具链接；如果某个阶段需要不同地址，可以在阶段模板里单独设置。
                 </p>
               </div>
               <button
