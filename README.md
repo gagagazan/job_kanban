@@ -22,8 +22,10 @@
 
 ## 本地开发
 
+需要 Node.js `>=20.19.0`，推荐使用当前 LTS 或 Node 22。
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -35,11 +37,14 @@ npm run dev
 
 ```bash
 npm run dev       # 本地开发
+npm run start     # 构建后静态预览，等同于 npm run preview
+npm run preview   # 用静态服务器预览 out/
 npm run lint      # ESLint
 npm run test      # Vitest 监听模式
 npm run test:run  # Vitest 单次执行
 npm run coverage  # 覆盖率
 npm run build     # 静态导出到 out/
+npm audit --omit=dev  # 检查生产依赖安全告警
 ```
 
 ## 数据说明
@@ -69,6 +74,14 @@ type ExportBundleV1 = {
 
 当前导入策略是整包替换，不做 merge。
 
+导入文件和自定义 URL 模板只会打开安全协议链接。当前允许：
+
+- `http:`
+- `https:`
+- `mailto:`
+
+其他协议会被忽略，避免不可信导入数据生成可执行链接。
+
 ## Cloudflare Pages 部署
 
 这个项目已经配置成 Next.js 静态导出，构建成功后会生成 `out/` 目录，可以直接部署到 Cloudflare Pages。
@@ -93,17 +106,15 @@ npm run build
 npx wrangler pages deploy out --project-name <your-project-name>
 ```
 
-## 推到 GitHub
+## CI
 
-如果你准备把当前目录发布到 GitHub：
+仓库内置 GitHub Actions，会在 push 和 pull request 时执行：
 
-```bash
-git add .
-git commit -m "Build job AI kanban"
-git branch -M main
-git remote add origin https://github.com/<your-name>/<repo>.git
-git push -u origin main
-```
+- `npm ci`
+- `npm run lint`
+- `npm run test:run`
+- `npm run build`
+- `npm audit --omit=dev`
 
 ## 当前实现范围
 
@@ -123,3 +134,7 @@ git push -u origin main
 - 登录体系
 - AI 自动回写
 - 附件上传
+
+## License
+
+[MIT](./LICENSE)

@@ -18,9 +18,9 @@ describe("templates", () => {
     expect(stage).toBeTruthy();
 
     const prompt = renderPrompt(stage!, card, createStageRecord());
-    expect(prompt).toContain("公司：AWS");
+    expect(prompt).toContain("公司：Atlas Cloud");
     expect(prompt).toContain("地点：Singapore");
-    expect(prompt).toContain("来源：LinkedIn");
+    expect(prompt).toContain("来源：Global Careers");
     expect(prompt).not.toContain("{{");
   });
 
@@ -52,6 +52,37 @@ describe("templates", () => {
     );
   });
 
+  it("keeps prompt delimiters encoded inside one query value", () => {
+    const stage = {
+      ...DEFAULT_STAGES[0]!,
+      promptTemplate: "请分析 {{company}} #重点 & level=high\nJD：{{jdText}}",
+    };
+    const card = {
+      ...DEFAULT_CARDS[0]!,
+      jdText: "增长分析 & SQL #实验 = 优先",
+    };
+    const url = renderAiUrl(
+      "https://example.com/new?prompt={{prompt}}&company={{company}}",
+      stage,
+      card,
+      createStageRecord(),
+    );
+    const parsedUrl = new URL(url);
+
+    expect([...parsedUrl.searchParams.keys()]).toEqual(["prompt", "company"]);
+    expect(parsedUrl.searchParams.get("prompt")).toContain("#重点 & level=high");
+    expect(parsedUrl.searchParams.get("prompt")).toContain("SQL #实验 = 优先");
+    expect(parsedUrl.searchParams.get("company")).toBe("NovaWorks");
+  });
+
+  it("rejects unsafe AI URL templates", () => {
+    const stage = DEFAULT_STAGES[0]!;
+    const card = DEFAULT_CARDS[0]!;
+
+    expect(renderAiUrl("javascript:alert({{prompt}})", stage, card, createStageRecord())).toBe("");
+    expect(renderAiUrl("data:text/html,{{prompt}}", stage, card, createStageRecord())).toBe("");
+  });
+
   it("can inject the full prompt into the URL template", () => {
     const stage = DEFAULT_STAGES.find((item) => item.id === "jd");
     const card = DEFAULT_CARDS[0];
@@ -62,7 +93,7 @@ describe("templates", () => {
       card.stageRecords.jd ?? createStageRecord(),
     );
 
-    expect(url).toContain("company=ByteDance");
+    expect(url).toContain("company=NovaWorks");
     expect(url).toContain("prompt=%E8%AF%B7%E6%8A%8A%E8%BF%99%E4%BB%BD%20JD%20%E6%8B%86%E6%88%90");
   });
 
@@ -77,7 +108,7 @@ describe("templates", () => {
     );
 
     expect(url).toContain("location=Singapore");
-    expect(url).toContain("source=LinkedIn");
+    expect(url).toContain("source=Global%20Careers");
   });
 
   it("documents prompt and URL template variables from one source", () => {

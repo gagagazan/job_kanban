@@ -1,4 +1,5 @@
 import type { JobCard, StageConfig, StageRecord } from "@/lib/types";
+import { sanitizeExternalUrl } from "@/lib/urls";
 
 export type MarkdownSelectionResult = {
   value: string;
@@ -205,16 +206,18 @@ export function buildCardMarkdown(card: JobCard, stages: StageConfig[]) {
 
     const section = [`# ${stage.name}`, ""];
 
-    if (record.conversationUrl.trim()) {
-      section.push(`> 会话链接：[打开会话](${record.conversationUrl.trim()})`, "");
+    const conversationUrl = sanitizeExternalUrl(record.conversationUrl);
+
+    if (conversationUrl) {
+      section.push(`> 会话链接：[打开会话](${conversationUrl})`, "");
     }
 
     if (record.takeaways.trim()) {
-      section.push("## 关键结论", "", record.takeaways.trim(), "");
+      section.push("## 关键结论", "", sanitizeMarkdownLinks(record.takeaways.trim()), "");
     }
 
     if (record.notes.trim()) {
-      section.push("## 阶段备注", "", record.notes.trim(), "");
+      section.push("## 阶段备注", "", sanitizeMarkdownLinks(record.notes.trim()), "");
     }
 
     return section;
@@ -408,6 +411,13 @@ function renderInlineMarkdown(value: string) {
   return output;
 }
 
+function sanitizeMarkdownLinks(markdown: string) {
+  return markdown.replace(/\[([^\]]+)]\(([^)]+)\)/g, (_match, label: string, href: string) => {
+    const safeHref = sanitizeMarkdownUrl(href);
+    return safeHref ? `[${label}](${safeHref})` : label;
+  });
+}
+
 function sanitizeMarkdownUrl(rawUrl: string) {
   const trimmedUrl = rawUrl.trim();
 
@@ -415,7 +425,7 @@ function sanitizeMarkdownUrl(rawUrl: string) {
     return null;
   }
 
-  if (/^(\/|#)/.test(trimmedUrl)) {
+  if (trimmedUrl.startsWith("#") || /^\/(?!\/)/.test(trimmedUrl)) {
     return trimmedUrl;
   }
 
@@ -424,10 +434,7 @@ function sanitizeMarkdownUrl(rawUrl: string) {
   }
 
   try {
-    const parsedUrl = new URL(trimmedUrl);
-    return ["http:", "https:", "mailto:"].includes(parsedUrl.protocol.toLowerCase())
-      ? trimmedUrl
-      : null;
+    return sanitizeExternalUrl(trimmedUrl) || null;
   } catch {
     return null;
   }

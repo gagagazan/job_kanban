@@ -307,7 +307,7 @@ export function JobKanbanApp() {
 
     const url = renderAiUrl(resolveStageUrlTemplate(stage), stage, card, stageRecord);
     if (!url) {
-      showToast("当前阶段还没有可用的 AI 链接模板。", "error");
+      showToast("当前阶段还没有安全可用的 AI 链接模板。", "error");
       return;
     }
 

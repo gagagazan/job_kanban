@@ -1,11 +1,28 @@
 {
   "name": "job_kanban",
   "version": "0.1.0",
+  "description": "A local-first AI kanban board for tracking job opportunities.",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gagagazan/job_kanban.git"
+  },
+  "keywords": [
+    "job-search",
+    "kanban",
+    "ai",
+    "nextjs"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "packageManager": "npm@10.9.4",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "npm run preview",
+    "preview": "serve out",
     "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run",
@@ -35,8 +52,14 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "jsdom": "^29.0.2",
+    "serve": "^14.2.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.5"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.12"
+    }
   }
 }

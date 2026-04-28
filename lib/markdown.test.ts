@@ -66,7 +66,7 @@ describe("markdown helpers", () => {
 
     const markdown = buildCardMarkdown(card, DEFAULT_STAGES);
 
-    expect(markdown).toContain("# ByteDance / 数据产品分析师");
+    expect(markdown).toContain("# NovaWorks / 数据产品分析师");
     expect(markdown).toContain("# 机会池");
     expect(markdown).toContain("## 关键结论");
     expect(markdown).toContain("**值得投**");
@@ -74,6 +74,29 @@ describe("markdown helpers", () => {
     expect(markdown).toContain("补齐 SQL 案例。");
     expect(markdown).toContain("> 会话链接：[打开会话](https://chat.example.com/1)");
     expect(markdown).not.toContain("# JD解读");
+  });
+
+  it("omits unsafe conversation links and strips unsafe markdown links from exports", () => {
+    const card = {
+      ...getDefaultState().cards[0],
+      stageRecords: {
+        opportunity: createStageRecord({
+          conversationUrl: "javascript:alert(1)",
+          takeaways: "[安全链接](https://example.com) [危险链接](data:text/html,1)",
+          notes: "[邮件](mailto:hello@example.com) [脚本](javascript:alert(1))",
+        }),
+      },
+    };
+
+    const markdown = buildCardMarkdown(card, DEFAULT_STAGES);
+
+    expect(markdown).not.toContain("会话链接");
+    expect(markdown).toContain("[安全链接](https://example.com)");
+    expect(markdown).toContain("[邮件](mailto:hello@example.com)");
+    expect(markdown).toContain("危险链接");
+    expect(markdown).toContain("脚本");
+    expect(markdown).not.toContain("javascript:");
+    expect(markdown).not.toContain("data:text/html");
   });
 
   it("creates a safe markdown filename", () => {

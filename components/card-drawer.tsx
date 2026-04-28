@@ -19,6 +19,7 @@ import {
   plainTextToMarkdown,
 } from "@/lib/markdown";
 import { cn, formatTimestamp, toTagInput, toTagList } from "@/lib/utils";
+import { sanitizeExternalUrl } from "@/lib/urls";
 
 type CardDrawerProps = {
   card: JobCard | null;
@@ -209,6 +210,9 @@ export function CardDrawer({
 }: CardDrawerProps) {
   const open = Boolean(card && currentStage && stageRecord);
   const conversationUrlInputId = useId();
+  const safeConversationUrl = stageRecord
+    ? sanitizeExternalUrl(stageRecord.conversationUrl)
+    : "";
 
   useEffect(() => {
     if (!open) {
@@ -344,10 +348,10 @@ export function CardDrawer({
                       >
                         会话链接
                       </label>
-                      {stageRecord.conversationUrl ? (
+                      {safeConversationUrl ? (
                         <a
                           className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-3 text-sm text-ink transition hover:border-line-strong"
-                          href={stageRecord.conversationUrl}
+                          href={safeConversationUrl}
                           target="_blank"
                           rel="noreferrer"
                         >
@@ -389,7 +393,7 @@ export function CardDrawer({
                   <input
                     className={inputClassName}
                     value={card.company}
-                    placeholder="例如 ByteDance"
+                    placeholder="例如 NovaWorks"
                     onChange={(event) =>
                       onCardChange(card.id, { company: event.target.value })
                     }
@@ -428,7 +432,7 @@ export function CardDrawer({
                   <input
                     className={inputClassName}
                     value={card.source}
-                    placeholder="Boss / LinkedIn / 内推"
+                    placeholder="招聘网站 / 作品集 / 内推"
                     onChange={(event) =>
                       onCardChange(card.id, { source: event.target.value })
                     }

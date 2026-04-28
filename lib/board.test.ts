@@ -13,12 +13,12 @@ describe("board helpers", () => {
 
   it("moves a card across columns and updates its current stage", () => {
     const cards = reorderCards(DEFAULT_CARDS, {
-      activeCardId: "card-aws-pm",
+      activeCardId: "card-atlas-pm",
       overStageId: "resume",
       orderedStageIds: getDefaultState().stages.map((stage) => stage.id),
     });
 
-    const moved = cards.find((card) => card.id === "card-aws-pm");
+    const moved = cards.find((card) => card.id === "card-atlas-pm");
     expect(moved?.currentStageId).toBe("resume");
   });
 

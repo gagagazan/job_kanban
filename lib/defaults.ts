@@ -139,14 +139,14 @@ function createSampleCard(args: {
 
 export const DEFAULT_CARDS: JobCard[] = [
   createSampleCard({
-    id: "card-byte-datasci",
-    company: "ByteDance",
+    id: "card-nova-datasci",
+    company: "NovaWorks",
     role: "数据产品分析师",
     priority: "high",
     currentStageId: "jd",
-    source: "Boss直聘",
+    source: "Open Roles",
     location: "上海",
-    jdUrl: "https://jobs.example.com/bytedance-data",
+    jdUrl: "https://jobs.example.com/novaworks-data",
     jdText:
       "负责增长分析、实验评估、指标体系建设，与产品和研发协作，推动业务增长项目落地。",
     notes:
@@ -167,14 +167,14 @@ export const DEFAULT_CARDS: JobCard[] = [
     },
   }),
   createSampleCard({
-    id: "card-aws-pm",
-    company: "AWS",
+    id: "card-atlas-pm",
+    company: "Atlas Cloud",
     role: "Senior Product Manager",
     priority: "medium",
     currentStageId: "research",
-    source: "LinkedIn",
+    source: "Global Careers",
     location: "Singapore",
-    jdUrl: "https://jobs.example.com/aws-pm",
+    jdUrl: "https://jobs.example.com/atlas-pm",
     jdText:
       "Own regional product strategy, work with engineering and GTM teams, define roadmap, and drive adoption metrics.",
     notes:
@@ -193,7 +193,7 @@ export const DEFAULT_CARDS: JobCard[] = [
   }),
   createSampleCard({
     id: "card-startup-fe",
-    company: "某 AI 创业公司",
+    company: "晨星智能",
     role: "高级前端工程师",
     priority: "low",
     currentStageId: "practice",

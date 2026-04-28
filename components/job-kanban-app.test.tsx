@@ -25,8 +25,8 @@ describe("JobKanbanApp", () => {
 
     render(<JobKanbanApp />);
 
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
-    expect(screen.getByDisplayValue("ByteDance")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
+    expect(screen.getByDisplayValue("NovaWorks")).toBeInTheDocument();
     expect(screen.queryByText(/最近复制/)).not.toBeInTheDocument();
     expect(screen.queryByText(/最近打开/)).not.toBeInTheDocument();
 
@@ -40,7 +40,7 @@ describe("JobKanbanApp", () => {
             stageRecords: Record<string, { lastCopiedAt: string | null }>;
           }>)
         : [];
-      const card = parsed.find((item) => item.id === "card-byte-datasci");
+      const card = parsed.find((item) => item.id === "card-nova-datasci");
 
       expect(card?.stageRecords.jd?.lastCopiedAt).not.toBeNull();
     });
@@ -53,7 +53,7 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     const promptHeading = screen.getByText("Prompt预览");
     const conversationLabel = screen.getByText("会话链接");
@@ -78,7 +78,7 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
     takeawayField.innerHTML = "新的阶段总结";
@@ -89,7 +89,7 @@ describe("JobKanbanApp", () => {
     await waitFor(() => {
       const raw = window.localStorage.getItem("job-kanban.cards");
       const parsed = raw ? (JSON.parse(raw) as Array<{ id: string; stageRecords: Record<string, { takeaways: string }> }>) : [];
-      const card = parsed.find((item) => item.id === "card-byte-datasci");
+      const card = parsed.find((item) => item.id === "card-nova-datasci");
       expect(card?.stageRecords.jd?.takeaways).toContain("新的阶段总结");
     });
   });
@@ -98,7 +98,7 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     expect(screen.getAllByTitle("已有阶段记录").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "关键结论加粗" })).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
     takeawayField.innerHTML = "";
@@ -144,7 +144,7 @@ describe("JobKanbanApp", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     const takeawayField = screen.getByRole("textbox", { name: "关键结论" });
     takeawayField.innerHTML = "";
@@ -180,7 +180,7 @@ describe("JobKanbanApp", () => {
             stageRecords: Record<string, { takeaways: string }>;
           }>)
         : [];
-      const card = parsed.find((item) => item.id === "card-byte-datasci");
+      const card = parsed.find((item) => item.id === "card-nova-datasci");
 
       expect(card?.stageRecords.jd?.takeaways).toBe(
         "**重点** *补充* [链接](https://example.com)\n\n- 条目",
@@ -213,7 +213,7 @@ describe("JobKanbanApp", () => {
     });
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
     await user.click(screen.getByRole("button", { name: "导出 Markdown" }));
 
     expect(createObjectUrlMock).toHaveBeenCalledWith(expect.any(Blob));
@@ -222,31 +222,74 @@ describe("JobKanbanApp", () => {
     expect(await screen.findByText("已导出 Markdown。")).toBeInTheDocument();
   });
 
+  it("does not render or open unsafe imported URLs", async () => {
+    const user = userEvent.setup();
+    const defaults = getDefaultState();
+    const openMock = vi.spyOn(window, "open").mockImplementation(() => null);
+    const cards = defaults.cards.map((card) =>
+      card.id === "card-nova-datasci"
+        ? {
+            ...card,
+            stageRecords: {
+              ...card.stageRecords,
+              jd: {
+                ...card.stageRecords.jd,
+                conversationUrl: "javascript:alert(1)",
+              },
+            },
+          }
+        : card,
+    );
+    const stages = defaults.stages.map((stage) =>
+      stage.id === "jd"
+        ? {
+            ...stage,
+            urlTemplate: "data:text/html,{{prompt}}",
+          }
+        : stage,
+    );
+
+    window.localStorage.setItem("job-kanban.providers", JSON.stringify(defaults.providers));
+    window.localStorage.setItem("job-kanban.stages", JSON.stringify(stages));
+    window.localStorage.setItem("job-kanban.cards", JSON.stringify(cards));
+    window.localStorage.setItem("job-kanban.preferences", JSON.stringify(defaults.preferences));
+
+    render(<JobKanbanApp />);
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
+
+    expect(screen.queryByRole("link", { name: /查看会话/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /打开 AI 页面/i }));
+
+    expect(openMock).not.toHaveBeenCalled();
+    expect(await screen.findByText("当前阶段还没有安全可用的 AI 链接模板。")).toBeInTheDocument();
+  });
+
   it("closes the card drawer with Escape or backdrop clicks, but not inside clicks", async () => {
     const user = userEvent.setup();
     const { container } = render(<JobKanbanApp />);
 
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
-    expect(screen.getByDisplayValue("ByteDance")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
+    expect(screen.getByDisplayValue("NovaWorks")).toBeInTheDocument();
 
-    await user.click(screen.getByDisplayValue("ByteDance"));
-    expect(screen.getByDisplayValue("ByteDance")).toBeInTheDocument();
+    await user.click(screen.getByDisplayValue("NovaWorks"));
+    expect(screen.getByDisplayValue("NovaWorks")).toBeInTheDocument();
 
     const cardDrawerBackdrop = container.querySelector(".fixed.inset-0.z-50");
     expect(cardDrawerBackdrop).not.toBeNull();
     fireEvent.click(cardDrawerBackdrop as Element);
 
     await waitFor(() => {
-      expect(screen.queryByDisplayValue("ByteDance")).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue("NovaWorks")).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
-    expect(screen.getByDisplayValue("ByteDance")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
+    expect(screen.getByDisplayValue("NovaWorks")).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
-      expect(screen.queryByDisplayValue("ByteDance")).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue("NovaWorks")).not.toBeInTheDocument();
     });
   });
 
@@ -370,7 +413,7 @@ describe("JobKanbanApp", () => {
     expect(screen.getAllByText("自定义阶段").length).toBeGreaterThan(0);
 
     await user.click(screen.getByTitle("关闭设置"));
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     expect(screen.getByRole("button", { name: "自定义阶段" })).toBeInTheDocument();
   });
@@ -434,14 +477,14 @@ describe("JobKanbanApp", () => {
             stageRecords: Record<string, unknown>;
           }>)
         : [];
-      const byteDanceCard = cards.find((card) => card.id === "card-byte-datasci");
+      const novaWorksCard = cards.find((card) => card.id === "card-nova-datasci");
 
       expect(stages.some((stage) => stage.id === "jd")).toBe(false);
       expect(stages.map((stage) => stage.order)).toEqual(
         stages.map((_, index) => index),
       );
-      expect(byteDanceCard?.currentStageId).toBe("research");
-      expect(byteDanceCard?.stageRecords.jd).toBeUndefined();
+      expect(novaWorksCard?.currentStageId).toBe("research");
+      expect(novaWorksCard?.stageRecords.jd).toBeUndefined();
     });
 
     expect(screen.queryByDisplayValue("JD解读")).not.toBeInTheDocument();
@@ -473,11 +516,11 @@ describe("JobKanbanApp", () => {
             stageRecords: Record<string, unknown>;
           }>)
         : [];
-      const byteDanceCard = cards.find((card) => card.id === "card-byte-datasci");
+      const novaWorksCard = cards.find((card) => card.id === "card-nova-datasci");
 
       expect(stages.some((stage) => stage.id === "jd")).toBe(true);
-      expect(byteDanceCard?.currentStageId).toBe("jd");
-      expect(byteDanceCard?.stageRecords.jd).toBeTruthy();
+      expect(novaWorksCard?.currentStageId).toBe("jd");
+      expect(novaWorksCard?.stageRecords.jd).toBeTruthy();
     });
     expect(screen.getByDisplayValue("JD解读")).toBeInTheDocument();
   });
@@ -531,7 +574,7 @@ describe("JobKanbanApp", () => {
     const user = userEvent.setup();
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     expect(screen.queryByLabelText("当前阶段")).not.toBeInTheDocument();
 
@@ -542,7 +585,7 @@ describe("JobKanbanApp", () => {
       const parsed = raw
         ? (JSON.parse(raw) as Array<{ id: string; currentStageId: string }>)
         : [];
-      const card = parsed.find((item) => item.id === "card-byte-datasci");
+      const card = parsed.find((item) => item.id === "card-nova-datasci");
 
       expect(card?.currentStageId).toBe("research");
     });
@@ -566,7 +609,7 @@ describe("JobKanbanApp", () => {
     window.localStorage.setItem("job-kanban.preferences", JSON.stringify(defaults.preferences));
 
     render(<JobKanbanApp />);
-    await user.click(screen.getByRole("button", { name: /高优先级Boss直聘/i }));
+    await user.click(screen.getByRole("button", { name: /高优先级Open Roles/i }));
 
     expect(screen.queryByText("可执行")).not.toBeInTheDocument();
     expect(screen.queryByText("已暂停")).not.toBeInTheDocument();

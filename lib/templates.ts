@@ -1,4 +1,5 @@
 import type { JobCard, StageConfig, StageRecord } from "@/lib/types";
+import { sanitizeExternalUrl } from "@/lib/urls";
 
 type Primitive = string | null | undefined;
 
@@ -102,31 +103,11 @@ export function renderPrompt(stage: StageConfig, card: JobCard, stageRecord: Sta
 }
 
 export function encodeQueryValues(url: string) {
-  const [withoutHash, hash = ""] = url.split("#");
-  const [base, query = ""] = withoutHash.split("?");
-
-  if (!query) {
-    return url;
+  try {
+    return new URL(url.trim()).toString();
+  } catch {
+    return url.trim();
   }
-
-  const encodedQuery = query
-    .split("&")
-    .map((segment) => {
-      if (!segment) {
-        return "";
-      }
-
-      const hasEquals = segment.includes("=");
-      if (!hasEquals) {
-        return segment;
-      }
-
-      const [key, value = ""] = segment.split("=");
-      return `${key}=${encodeURIComponent(value)}`;
-    })
-    .join("&");
-
-  return `${base}?${encodedQuery}${hash ? `#${hash}` : ""}`;
 }
 
 export function renderAiUrl(
@@ -140,7 +121,7 @@ export function renderAiUrl(
   }
 
   const prompt = renderPrompt(stage, card, stageRecord);
-  const raw = renderTemplate(
+  const raw = renderUrlTemplate(
     template,
     buildTemplateContext({
       card,
@@ -149,5 +130,11 @@ export function renderAiUrl(
     }),
   );
 
-  return encodeQueryValues(raw);
+  return sanitizeExternalUrl(encodeQueryValues(raw));
+}
+
+function renderUrlTemplate(template: string, context: TemplateContext) {
+  return template.replace(PLACEHOLDER_PATTERN, (_match, key: string) => {
+    return encodeURIComponent(context[key] ?? "");
+  });
 }
