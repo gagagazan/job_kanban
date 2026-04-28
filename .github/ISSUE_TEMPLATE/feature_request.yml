@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest an improvement for Job Kanban.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. Please describe the workflow, not only the UI change.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: What job-search workflow would this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Job Kanban do differently?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: data-impact
+    attributes:
+      label: Data impact
+      description: Does this change localStorage data, import/export format, or privacy behavior?
+      options:
+        - No data model impact
+        - Changes localStorage data
+        - Changes import/export format
+        - Changes privacy behavior
+        - Not sure
+    validations:
+      required: true

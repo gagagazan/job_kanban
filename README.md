@@ -1,19 +1,33 @@
 # Job Kanban
 
-一个为求职流程设计的纯前端 AI Kanban。
+[![Live Demo](https://img.shields.io/badge/demo-job--kanban.a--zan.xyz-235d63)](https://job-kanban.a-zan.xyz/)
+[![CI](https://github.com/gagagazan/job_kanban/actions/workflows/ci.yml/badge.svg)](https://github.com/gagagazan/job_kanban/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 
-你可以把每个岗位机会当成一张卡片，在「公司调研 / JD 解读 / 简历要点 / 套磁策略 / 面试复盘 / 定向练习」这些阶段里流转。点开卡片后，会在右侧抽屉里看到该阶段的 Prompt 预览，并且可以：
+一个 local-first 的求职 AI Kanban，用一张看板跟进岗位机会，沉淀每个阶段的判断、素材和 AI 对话。
 
-- 复制当前阶段 Prompt
-- 打开对应 AI 工具页面或 deeplink
-- 手动回填 AI 对话链接
-- 手动记录关键结论和阶段备注
+- Live Demo: [https://job-kanban.a-zan.xyz/](https://job-kanban.a-zan.xyz/)
+- 数据只保存在当前浏览器的 `localStorage`
+- 不需要登录、没有后端服务、不会上传求职数据
 
-所有数据都保存在浏览器 `localStorage`，并支持整包导入 / 导出。
+![Job Kanban screenshot](./docs/screenshot.jpeg)
+
+## 功能
+
+- 用卡片管理岗位机会，并在不同求职阶段之间拖拽流转
+- 内置「机会池 / 公司调研 / JD 解读 / 简历要点 / 套磁策略 / 面试复盘 / 定向练习」等默认阶段
+- 每个阶段都有可编辑的 Prompt 模板，并支持一键复制
+- 可配置 ChatGPT、Gemini、Claude 或自定义 AI 工具入口
+- 在卡片抽屉中记录 AI 会话链接、关键结论、JD 摘要和全局备注
+- 支持 JSON 整包导入 / 导出，方便迁移浏览器数据
+- 支持单张岗位卡片 Markdown 导出
+- 纯静态部署，适合 Cloudflare Pages、GitHub Pages 或任意静态站点服务
 
 ## 技术栈
 
 - Next.js 16 App Router
+- React 19
 - TypeScript
 - Tailwind CSS 4
 - `@dnd-kit` 拖拽
@@ -22,41 +36,48 @@
 
 ## 本地开发
 
-需要 Node.js `>=20.19.0`，推荐使用当前 LTS 或 Node 22。
+需要 Node.js `>=20.19.0`，推荐使用 Node 22。
 
 ```bash
 npm ci
 npm run dev
 ```
 
-默认地址：
+默认开发地址：
 
-- 开发模式: [http://localhost:3000](http://localhost:3000)
+- [http://localhost:3000](http://localhost:3000)
 
-## 可用脚本
+## 常用脚本
 
 ```bash
 npm run dev       # 本地开发
-npm run start     # 构建后静态预览，等同于 npm run preview
+npm run build     # 静态导出到 out/
 npm run preview   # 用静态服务器预览 out/
+npm run start     # 等同于 npm run preview
 npm run lint      # ESLint
 npm run test      # Vitest 监听模式
 npm run test:run  # Vitest 单次执行
 npm run coverage  # 覆盖率
-npm run build     # 静态导出到 out/
 npm audit --omit=dev  # 检查生产依赖安全告警
 ```
 
-## 数据说明
+## 数据与隐私
 
-本地存储拆成四份：
+Job Kanban 是 local-first 工具。默认情况下：
+
+- 岗位卡片、阶段配置、Provider 配置和偏好都保存在浏览器 `localStorage`
+- 应用不包含账号体系，不会把卡片、JD、备注或 AI 会话链接上传到服务器
+- 导出文件是一个带版本号的 JSON 快照
+- 导入策略是整包替换，不做 merge
+
+本地存储键名：
 
 - `job-kanban.cards`
 - `job-kanban.stages`
 - `job-kanban.providers`
 - `job-kanban.preferences`
 
-导出文件是一个带版本号的 JSON 快照，结构如下：
+导出结构：
 
 ```ts
 type ExportBundleV1 = {
@@ -72,9 +93,9 @@ type ExportBundleV1 = {
 };
 ```
 
-当前导入策略是整包替换，不做 merge。
+## URL 安全策略
 
-导入文件和自定义 URL 模板只会打开安全协议链接。当前允许：
+用户可以导入 JSON、配置 AI Provider URL、填写阶段 URL Override 和 AI 会话链接。应用只会打开安全协议链接：
 
 - `http:`
 - `https:`
@@ -82,24 +103,17 @@ type ExportBundleV1 = {
 
 其他协议会被忽略，避免不可信导入数据生成可执行链接。
 
-## Cloudflare Pages 部署
+## 部署
 
-这个项目已经配置成 Next.js 静态导出，构建成功后会生成 `out/` 目录，可以直接部署到 Cloudflare Pages。
+项目已配置为 Next.js 静态导出。构建成功后会生成 `out/` 目录，可以部署到 Cloudflare Pages 或任意静态站点服务。
 
-### 推荐方式：连 GitHub 自动部署
-
-1. 把仓库推到 GitHub
-2. 登录 Cloudflare Dashboard
-3. 进入 `Workers & Pages`
-4. 选择 `Create application` -> `Pages` -> `Import an existing Git repository`
-5. 选择这个仓库
-6. 构建配置填写：
+Cloudflare Pages 推荐配置：
 
 - Framework preset: `Next.js (Static HTML Export)`
-- Build command: `npx next build`
+- Build command: `npm run build`
 - Build output directory: `out`
 
-### 可选：本地构建后手动上传
+手动部署示例：
 
 ```bash
 npm run build
@@ -116,7 +130,9 @@ npx wrangler pages deploy out --project-name <your-project-name>
 - `npm run build`
 - `npm audit --omit=dev`
 
-## 当前实现范围
+## 当前范围
+
+已包含：
 
 - 单看板
 - 默认求职阶段，可重命名和排序
@@ -126,6 +142,7 @@ npx wrangler pages deploy out --project-name <your-project-name>
 - 卡片详情抽屉
 - 浏览器本地存储
 - JSON 导入 / 导出
+- 单卡片 Markdown 导出
 
 暂不包含：
 
@@ -134,6 +151,12 @@ npx wrangler pages deploy out --project-name <your-project-name>
 - 登录体系
 - AI 自动回写
 - 附件上传
+
+## Contributing
+
+欢迎 issue 和 pull request。开始前请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+
+如果你发现安全问题，请阅读 [SECURITY.md](./SECURITY.md)，不要直接在公开 issue 里贴出可利用细节。
 
 ## License
 
