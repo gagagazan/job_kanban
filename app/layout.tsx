@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -29,6 +30,12 @@ export default function RootLayout({
       className={`${instrumentSans.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-paper text-ink">{children}</body>
+      <Script
+        defer
+        src="https://a-zan.xyz/site-footer.js"
+        charSet="utf-8"
+        data-testid="site-footer-script"
+      />
     </html>
   );
 }

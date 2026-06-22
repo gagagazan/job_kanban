@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ZanSiteFooter } from "@/components/zan-site-footer";
 import { BoardColumn } from "@/components/board-column";
 import { CardDrawer } from "@/components/card-drawer";
 import { JobCardPreview } from "@/components/job-card-tile";
@@ -589,7 +590,7 @@ export function JobKanbanApp() {
 
   return (
     <div
-      className="min-h-screen"
+      className="flex min-h-screen flex-col"
       data-theme={preferences.theme}
       style={{
         background:
@@ -605,7 +606,7 @@ export function JobKanbanApp() {
         onChange={handleImport}
       />
 
-      <main className="mx-auto flex min-h-screen max-w-[1800px] flex-col px-4 py-4 sm:px-6 lg:px-8">
+      <main className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col px-4 py-4 sm:px-6 lg:px-8">
         <section className="mb-6 border-b border-line pb-6">
           <div className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-4xl">
@@ -759,6 +760,7 @@ export function JobKanbanApp() {
       />
 
       {toast ? <ToastBanner kind={toast.kind} message={toast.message} /> : null}
+      <ZanSiteFooter theme={preferences.theme === "night" ? "dark" : "light"} />
     </div>
   );
 }
